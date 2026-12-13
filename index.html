@@ -1,0 +1,4416 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="さんすうランド">
+<title>わくわく！さんすうランド</title>
+<style>
+  :root {
+    --bg-top: #FFF9E6;
+    --bg-bottom: #E3F6FF;
+    --card-bg: #FFFFFF;
+    --primary: #FF8C42;
+    --primary-dark: #E06D22;
+    --secondary: #4ECDC4;
+    --secondary-dark: #33A8A0;
+    --accent: #FFD166;
+    --purple: #9B7EDE;
+    --pink: #FF6B9D;
+    --cherry: #E84A5F;
+    --cherry-dark: #C23247;
+    --green: #58C973;
+    --green-dark: #3CA856;
+    --text: #3B3A4A;
+    --muted: #7C7B8E;
+    --shadow: 0 8px 20px rgba(59, 58, 74, 0.10);
+    --radius: 24px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow-x: hidden;
+    font-family: "Hiragino Maru Gothic ProN", "ヒラギノ丸ゴ ProN", "BIZ UDGothic", "Yu Gothic", sans-serif;
+    color: var(--text);
+    background: linear-gradient(160deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+    touch-action: manipulation;
+    transition: background 0.5s ease;
+  }
+
+  body.fever-cool {
+    background: linear-gradient(145deg, #FFF0CC 0%, #FFD6A5 35%, #BDE0FE 70%, #CDB4DB 100%);
+  }
+
+  body.fever-cute {
+    background: linear-gradient(145deg, #FFE5F1 0%, #FFF3C4 38%, #E0F7FA 72%, #F3E5F5 100%);
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  body.in-play .topbar {
+    display: none;
+  }
+
+  #fx-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  /* Combo Cut-in Overlay */
+  .combo-cutin {
+    position: fixed;
+    top: 12%;
+    left: 50%;
+    transform: translate(-50%, -20px) scale(0.5);
+    z-index: 950;
+    pointer-events: none;
+    opacity: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 10px 24px;
+    border-radius: 999px;
+    color: #fff;
+    font-weight: 900;
+    text-align: center;
+    white-space: nowrap;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+    border: 4px solid rgba(255, 255, 255, 0.85);
+  }
+
+  .combo-cutin.show {
+    animation: cutinPop 1.05s cubic-bezier(0.22, 1.28, 0.36, 1) forwards;
+  }
+
+  .combo-cutin .ci-num {
+    font-size: clamp(20px, 4.5vw, 32px);
+    line-height: 1.1;
+    text-shadow: 0 3px 0 rgba(0,0,0,0.22);
+  }
+
+  .combo-cutin .ci-sub {
+    font-size: clamp(13px, 2.5vw, 18px);
+    letter-spacing: 0.04em;
+  }
+
+  .combo-cutin.tier-1-cool { background: linear-gradient(135deg, #4CC9F0, #4361EE); }
+  .combo-cutin.tier-2-cool { background: linear-gradient(135deg, #FF9F1C, #FF5400); }
+  .combo-cutin.tier-3-cool { background: linear-gradient(135deg, #FF4D6D, #FF8C00, #FFD60A); }
+  .combo-cutin.tier-4-cool { background: linear-gradient(135deg, #7209B7, #F72585, #FF9E00); }
+  .combo-cutin.tier-5-cool {
+    background: linear-gradient(90deg, #FF3B30, #FF9500, #FFCC00, #34C759, #007AFF, #AF52DE);
+    box-shadow: 0 0 32px rgba(255, 204, 0, 0.85), 0 12px 30px rgba(0,0,0,0.25);
+  }
+
+  .combo-cutin.tier-1-cute { background: linear-gradient(135deg, #FF9EBB, #FF6B9D); }
+  .combo-cutin.tier-2-cute { background: linear-gradient(135deg, #FF85A1, #F78FB3, #FFC3A0); }
+  .combo-cutin.tier-3-cute { background: linear-gradient(135deg, #C77DFF, #FF6B9D, #FFD166); }
+  .combo-cutin.tier-4-cute { background: linear-gradient(135deg, #FF6B9D, #FF99C8, #A9DEF9, #E4C1F9); color: #5C1D4E; text-shadow: none; }
+  .combo-cutin.tier-5-cute {
+    background: linear-gradient(90deg, #FF7597, #FFB5E8, #FFE66D, #A0E7E5, #B4A7D6, #FF7597);
+    color: #5A1846;
+    box-shadow: 0 0 34px rgba(255, 117, 151, 0.85), 0 12px 30px rgba(0,0,0,0.2);
+  }
+
+  @keyframes cutinPop {
+    0% { opacity: 0; transform: translate(-50%, 10px) scale(0.45); }
+    18% { opacity: 1; transform: translate(-50%, -8px) scale(1.12); }
+    32% { opacity: 1; transform: translate(-50%, -4px) scale(1.0); }
+    78% { opacity: 1; transform: translate(-50%, -10px) scale(1.02); }
+    100% { opacity: 0; transform: translate(-50%, -32px) scale(0.92); }
+  }
+
+  .app-shell {
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 12px 16px 24px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  body.in-play .app-shell {
+    padding: 8px 12px 12px;
+    min-height: 100dvh;
+  }
+
+  /* Top Bar */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: clamp(18px, 3vw, 26px);
+    font-weight: 900;
+    color: var(--primary-dark);
+    letter-spacing: 0.02em;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .icon-btn {
+    background: #fff;
+    border: 3px solid #EAE6DC;
+    border-radius: 16px;
+    padding: 7px 12px;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--text);
+    cursor: pointer;
+    box-shadow: 0 4px 0 #DDD6C7;
+    transition: transform 0.1s, box-shadow 0.1s;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+  .icon-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #DDD6C7; }
+  .icon-btn.mini {
+    padding: 6px 10px;
+    font-size: 13px;
+    border-radius: 14px;
+  }
+
+  /* Screens */
+  .screen {
+    display: none;
+    flex: 1;
+    flex-direction: column;
+    animation: fadeIn 0.25s ease;
+  }
+  .screen.active { display: flex; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Home Screen */
+  .home-sections-wrap {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .hero-card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 14px;
+    border: 4px solid #FFE8B6;
+    transition: border-color 0.25s, background 0.25s;
+  }
+
+  .hero-card.mode-3yo {
+    border-color: #FFB74D;
+    background: linear-gradient(180deg, #FFFFFF 65%, #FFF8E1 100%);
+  }
+
+  .hero-card.mode-5yo {
+    border-color: #81D4FA;
+    background: linear-gradient(180deg, #FFFFFF 65%, #F0FAFF 100%);
+  }
+
+  .profile-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #F4F7FA;
+    border: 2px solid #DCE6F0;
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--muted);
+    flex-wrap: wrap;
+  }
+
+  .advanced-toggle-wrap {
+    display: none;
+    justify-content: center;
+    margin: 12px 0 6px;
+  }
+  .advanced-toggle-wrap.show {
+    display: flex;
+  }
+
+  .advanced-toggle-btn {
+    background: #fff;
+    border: 3px dashed #D8C7E8;
+    border-radius: 999px;
+    padding: 9px 18px;
+    font-size: 14px;
+    font-weight: 900;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.05);
+  }
+  .advanced-toggle-btn:active {
+    transform: translateY(2px);
+  }
+
+  .collapsed-hidden {
+    display: none !important;
+  }
+
+  .hero-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .profile-switch-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #FFF6E0;
+    padding: 4px;
+    border-radius: 999px;
+    border: 3px solid #FFD88A;
+  }
+
+  .profile-chip {
+    border: none;
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 14px;
+    font-weight: 900;
+    cursor: pointer;
+    font-family: inherit;
+    background: transparent;
+    color: #8A5A00;
+    transition: all 0.15s;
+  }
+  .profile-chip.active-5yo {
+    background: linear-gradient(135deg, #4ECDC4, #36A6D6);
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(54, 166, 214, 0.35);
+  }
+  .profile-chip.active-3yo {
+    background: linear-gradient(135deg, #FF9F1C, #FF6B8B);
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(255, 107, 139, 0.35);
+  }
+
+  .hero-main-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .partner-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+    min-width: 240px;
+  }
+
+  .partner-avatar {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #FFF1C9, #FFD782);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 40px;
+    cursor: pointer;
+    box-shadow: 0 5px 0 #E5B95C;
+    transition: transform 0.15s;
+    flex-shrink: 0;
+  }
+  .partner-avatar:active { transform: scale(0.92); }
+
+  .speech-bubble {
+    background: #F4FBFF;
+    border: 3px solid #BEE7FA;
+    border-radius: 20px;
+    padding: 9px 14px;
+    font-size: clamp(14px, 2.2vw, 17px);
+    font-weight: 800;
+    line-height: 1.4;
+    cursor: pointer;
+  }
+
+  .hero-right {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-end;
+  }
+
+  .stats-pill-group {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .stat-pill {
+    background: #FFF6E0;
+    border: 3px solid #FFD88A;
+    border-radius: 18px;
+    padding: 5px 11px;
+    font-size: 13px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+  }
+
+  .style-switch-bar {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: #F6F8FB;
+    padding: 4px 6px;
+    border-radius: 999px;
+    border: 2px solid #E3EAF2;
+  }
+
+  .style-chip {
+    border: none;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 13px;
+    font-weight: 900;
+    cursor: pointer;
+    font-family: inherit;
+    background: transparent;
+    color: var(--muted);
+    transition: all 0.15s;
+  }
+  .style-chip.active-cool {
+    background: linear-gradient(135deg, #FF8C00, #FF4D6D);
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(255, 77, 109, 0.35);
+  }
+  .style-chip.active-cute {
+    background: linear-gradient(135deg, #FF7597, #C77DFF);
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(199, 125, 255, 0.35);
+  }
+
+  .section-title {
+    font-size: 18px;
+    font-weight: 900;
+    margin: 6px 0 10px 4px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Piyo (3yo) Section Box */
+  .piyo-section-box {
+    background: linear-gradient(180deg, #FFFDF0 0%, #FFF4CC 100%);
+    border: 4px solid #FFD166;
+    border-radius: 26px;
+    padding: 14px 16px 16px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .piyo-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+
+  .piyo-section-title {
+    font-size: 19px;
+    font-weight: 900;
+    color: #9A5B00;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .piyo-sub-tag {
+    background: #fff;
+    border: 2px solid #F7C948;
+    color: #9A5B00;
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 13px;
+    font-weight: 900;
+  }
+
+  /* Cherry Section Box */
+  .cherry-section-box {
+    background: linear-gradient(180deg, #FFF5F7 0%, #FFEAF0 100%);
+    border: 4px solid #FFC2D1;
+    border-radius: 26px;
+    padding: 14px 16px 16px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .cherry-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+
+  .cherry-section-title {
+    font-size: 19px;
+    font-weight: 900;
+    color: var(--cherry-dark);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .cherry-sub-tag {
+    background: #fff;
+    border: 2px solid #FFB3C6;
+    color: var(--cherry-dark);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 13px;
+    font-weight: 900;
+  }
+
+  .quick-mode-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .mode-chip {
+    background: #fff;
+    border: 3px solid #D9E5EC;
+    border-radius: 999px;
+    padding: 5px 13px;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .mode-chip.selected { background: var(--secondary); border-color: var(--secondary-dark); color: #fff; }
+
+  /* Level Grid */
+  .level-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+    gap: 12px;
+  }
+
+  .level-card {
+    background: #fff;
+    border-radius: 22px;
+    padding: 14px 16px;
+    border: 4px solid transparent;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+    transition: transform 0.12s, box-shadow 0.12s;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    position: relative;
+  }
+  .level-card:active { transform: translateY(4px); box-shadow: 0 3px 10px rgba(0,0,0,0.08); }
+
+  .lv-p1 { border-color: #FFB74D; background: linear-gradient(180deg, #FFFFFF 55%, #FFF8E1 100%); }
+  .lv-p2 { border-color: #81C784; background: linear-gradient(180deg, #FFFFFF 55%, #F1F8E9 100%); }
+  .lv-1 { border-color: #7ED998; background: linear-gradient(180deg, #FFFFFF 60%, #EEFCF2 100%); }
+  .lv-2 { border-color: #6CCFF6; background: linear-gradient(180deg, #FFFFFF 60%, #EDF9FF 100%); }
+  .lv-3 { border-color: #FFB36B; background: linear-gradient(180deg, #FFFFFF 60%, #FFF4EA 100%); }
+  .lv-4 { border-color: #FF87AB; background: linear-gradient(180deg, #FFFFFF 60%, #FFF0F5 100%); }
+  .lv-5 { border-color: #B497F7; background: linear-gradient(180deg, #FFFFFF 60%, #F5F0FF 100%); }
+  .lv-6 { border-color: #FFD166; background: linear-gradient(180deg, #FFFFFF 60%, #FFF9E3 100%); }
+  .lv-c1 { border-color: #FF8FA3; background: linear-gradient(180deg, #FFFFFF 55%, #FFF2F5 100%); }
+  .lv-c2 { border-color: #FF6B8B; background: linear-gradient(180deg, #FFFFFF 55%, #FFEBF0 100%); }
+  .lv-c3 { border-color: #F06292; background: linear-gradient(180deg, #FFFFFF 55%, #FCEBF2 100%); }
+
+  .level-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+
+  .level-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 900;
+    color: #fff;
+  }
+  .lv-p1 .level-badge { background: #F59E0B; }
+  .lv-p2 .level-badge { background: #4CAF50; }
+  .lv-1 .level-badge { background: #46B868; }
+  .lv-2 .level-badge { background: #36A6D6; }
+  .lv-3 .level-badge { background: #F08A30; }
+  .lv-4 .level-badge { background: #E85D88; }
+  .lv-5 .level-badge { background: #8B68E0; }
+  .lv-6 .level-badge { background: #E3A71E; }
+  .lv-c1 .level-badge { background: #FF6B8B; }
+  .lv-c2 .level-badge { background: #E84A5F; }
+  .lv-c3 .level-badge { background: #C83E74; }
+
+  .level-sticker-pill {
+    font-size: 12px;
+    font-weight: 900;
+    background: rgba(255,255,255,0.92);
+    border: 2px solid #EFE4CC;
+    padding: 2px 9px;
+    border-radius: 999px;
+    color: #7A5C22;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .level-sticker-pill.complete {
+    background: #FFF2B2;
+    border-color: #F2B705;
+    color: #8A5400;
+  }
+
+  .level-name { font-size: 19px; font-weight: 900; color: var(--text); }
+  .level-desc { font-size: 13px; font-weight: 700; color: var(--muted); line-height: 1.35; }
+  .level-footer-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .level-example {
+    font-size: 13px;
+    font-weight: 900;
+    color: var(--text);
+    background: rgba(255,255,255,0.9);
+    padding: 3px 9px;
+    border-radius: 10px;
+  }
+  .level-theme-tag {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--muted);
+  }
+
+  /* Play Screen */
+  .play-header {
+    background: #fff;
+    border-radius: 18px;
+    padding: 8px 12px;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+
+  .play-header-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .progress-wrap {
+    flex: 1;
+    min-width: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .progress-dots { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; justify-content: center; }
+
+  .p-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #ECEEF2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 900;
+    color: #A0A5B1;
+    transition: transform 0.2s, background 0.2s;
+  }
+  .p-dot.current {
+    background: #FFE08A;
+    color: #9A6600;
+    transform: scale(1.15);
+    box-shadow: 0 0 0 3px #FFF3CC;
+  }
+  .p-dot.done-gold { background: #FFD166; color: #fff; }
+  .p-dot.done-smile { background: #7ED998; color: #fff; }
+
+  /* Escalating Combo Badge */
+  .combo-badge {
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 900;
+    color: #fff;
+    opacity: 0;
+    transform: scale(0.75);
+    transition: all 0.25s cubic-bezier(0.22, 1.4, 0.36, 1);
+    white-space: nowrap;
+    display: none;
+  }
+  .combo-badge.show { display: inline-flex; opacity: 1; transform: scale(1); }
+  .combo-badge.cb-1 { background: linear-gradient(135deg, #4ECDC4, #36A6D6); }
+  .combo-badge.cb-2 { background: linear-gradient(135deg, #FF9F1C, #FF6B6B); transform: scale(1.04); }
+  .combo-badge.cb-3 {
+    background: linear-gradient(135deg, #FF5400, #FF006E);
+    box-shadow: 0 0 14px rgba(255, 0, 110, 0.45);
+    transform: scale(1.06);
+  }
+  .combo-badge.cb-4 {
+    background: linear-gradient(135deg, #8338EC, #FF006E, #FFBE0B);
+    box-shadow: 0 0 18px rgba(131, 56, 236, 0.55);
+    transform: scale(1.08);
+  }
+  .combo-badge.cb-5 {
+    background: linear-gradient(90deg, #FF3B30, #FF9500, #FFCC00, #34C759, #007AFF, #AF52DE);
+    background-size: 200% 200%;
+    animation: rainbowShift 1.6s linear infinite, badgePulse 0.85s ease-in-out infinite;
+    box-shadow: 0 0 22px rgba(255, 204, 0, 0.8);
+    transform: scale(1.1);
+  }
+
+  @keyframes rainbowShift {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+  @keyframes badgePulse {
+    0%, 100% { transform: scale(1.06); }
+    50% { transform: scale(1.14); }
+  }
+
+  /* Stage Card + Combo Glow Tiers */
+  .stage-card {
+    background: #fff;
+    border-radius: 26px;
+    padding: 14px 16px 18px;
+    box-shadow: var(--shadow);
+    border: 4px solid #E3F0FA;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    justify-content: center;
+    position: relative;
+    transition: border-color 0.35s, box-shadow 0.35s, background 0.35s;
+  }
+
+  .stage-card.cherry-mode {
+    border-color: #FFC2D1;
+    background: linear-gradient(180deg, #FFFFFF 70%, #FFF8FA 100%);
+  }
+
+  .stage-card.piyo-mode {
+    border-color: #FFD166;
+    background: linear-gradient(180deg, #FFFFFF 70%, #FFFBF0 100%);
+  }
+
+  .stage-card.stage-combo-2 {
+    border-color: #FFD166;
+    box-shadow: 0 8px 26px rgba(255, 209, 102, 0.32);
+  }
+  .stage-card.stage-combo-3 {
+    border-color: #FF8C42;
+    box-shadow: 0 0 0 4px rgba(255, 140, 66, 0.22), 0 10px 30px rgba(255, 107, 107, 0.32);
+  }
+  .stage-card.stage-combo-4 {
+    border-color: #C77DFF;
+    box-shadow: 0 0 0 5px rgba(199, 125, 255, 0.28), 0 12px 34px rgba(255, 107, 157, 0.38);
+  }
+  .stage-card.stage-combo-5 {
+    border-color: #FFBE0B;
+    box-shadow: 0 0 0 6px rgba(255, 190, 11, 0.38), 0 0 38px rgba(255, 107, 157, 0.45);
+    animation: feverBorderGlow 1.8s ease-in-out infinite;
+  }
+
+  @keyframes feverBorderGlow {
+    0%, 100% { box-shadow: 0 0 0 5px rgba(255, 190, 11, 0.45), 0 0 32px rgba(255, 107, 157, 0.42); }
+    50% { box-shadow: 0 0 0 8px rgba(78, 205, 196, 0.45), 0 0 42px rgba(155, 126, 222, 0.55); }
+  }
+
+  /* Coach & Aura */
+  .coach-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 680px;
+    justify-content: center;
+  }
+
+  .coach-avatar-wrap {
+    position: relative;
+    width: 58px;
+    height: 58px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  .coach-aura {
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .coach-avatar-wrap.aura-2 .coach-aura {
+    opacity: 1;
+    background: radial-gradient(circle, rgba(255,214,102,0.55) 0%, rgba(255,214,102,0) 70%);
+  }
+  .coach-avatar-wrap.aura-3 .coach-aura {
+    opacity: 1;
+    background: radial-gradient(circle, rgba(255,130,67,0.65) 0%, rgba(255,107,157,0.18) 55%, transparent 72%);
+    animation: auraPulse 1.1s ease-in-out infinite;
+  }
+  .coach-avatar-wrap.aura-4 .coach-aura {
+    opacity: 1;
+    background: radial-gradient(circle, rgba(199,125,255,0.75) 0%, rgba(255,107,157,0.35) 55%, transparent 75%);
+    animation: auraPulse 0.85s ease-in-out infinite;
+  }
+  .coach-avatar-wrap.aura-5 .coach-aura {
+    opacity: 1;
+    inset: -10px;
+    background: conic-gradient(from 0deg, #FF595E, #FFCA3A, #8AC926, #1982C4, #6A4C93, #FF595E);
+    filter: blur(5px);
+    animation: spinAura 2.4s linear infinite;
+  }
+
+  @keyframes auraPulse {
+    0%, 100% { transform: scale(0.95); opacity: 0.75; }
+    50% { transform: scale(1.18); opacity: 1; }
+  }
+  @keyframes spinAura {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .coach-crown {
+    position: absolute;
+    top: -15px;
+    left: 50%;
+    transform: translateX(-50%) scale(0);
+    font-size: 22px;
+    transition: transform 0.3s cubic-bezier(0.22, 1.5, 0.36, 1);
+    pointer-events: none;
+    z-index: 3;
+  }
+  .coach-avatar-wrap.has-crown .coach-crown {
+    transform: translateX(-50%) scale(1);
+    animation: crownBob 1.2s ease-in-out infinite;
+  }
+  @keyframes crownBob {
+    0%, 100% { transform: translateX(-50%) translateY(0) rotate(-4deg); }
+    50% { transform: translateX(-50%) translateY(-4px) rotate(4deg); }
+  }
+
+  .coach-avatar {
+    position: relative;
+    z-index: 2;
+    font-size: 42px;
+    line-height: 1;
+    transition: transform 0.2s;
+  }
+  .coach-avatar.jump { animation: bounceJump 0.55s ease; }
+  .coach-avatar.super-jump { animation: superSpinJump 0.72s ease; }
+  .coach-avatar.wiggle { animation: gentleWiggle 0.45s ease; }
+
+  @keyframes bounceJump {
+    0%, 100% { transform: translateY(0) scale(1); }
+    35% { transform: translateY(-16px) scale(1.14); }
+    65% { transform: translateY(0) scale(0.95); }
+    85% { transform: translateY(-5px) scale(1.05); }
+  }
+  @keyframes superSpinJump {
+    0% { transform: translateY(0) scale(1) rotate(0deg); }
+    30% { transform: translateY(-24px) scale(1.28) rotate(-14deg); }
+    60% { transform: translateY(-18px) scale(1.24) rotate(360deg); }
+    85% { transform: translateY(0) scale(0.94) rotate(360deg); }
+    100% { transform: translateY(0) scale(1) rotate(360deg); }
+  }
+  @keyframes gentleWiggle {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(-10deg); }
+    50% { transform: rotate(10deg); }
+    75% { transform: rotate(-6deg); }
+  }
+
+  .coach-msg {
+    background: #F4FBFF;
+    border: 3px solid #CBEAFF;
+    border-radius: 18px;
+    padding: 8px 14px;
+    font-size: clamp(14px, 2.3vw, 18px);
+    font-weight: 900;
+    color: var(--text);
+    text-align: center;
+    transition: background 0.2s, border-color 0.2s;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .coach-msg.good { background: #EDFCF2; border-color: #7ED998; color: #217A3C; }
+  .coach-msg.try { background: #FFF6E6; border-color: #FFC978; color: #A85B00; }
+  .coach-msg.cherry { background: #FFF0F4; border-color: #FFA8BE; color: #B52B46; }
+  .coach-msg.piyo { background: #FFF9E0; border-color: #FFD166; color: #8A5200; }
+  .coach-msg.fever {
+    background: linear-gradient(135deg, #FFF5CC, #FFE3F1);
+    border-color: #FF8C42;
+    color: #9C2C56;
+  }
+
+  /* Normal Equation */
+  .equation-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(8px, 2.2vw, 18px);
+    font-size: clamp(40px, 8.5vw, 68px);
+    font-weight: 900;
+    color: var(--text);
+    padding: 4px 12px;
+  }
+
+  .eq-op { color: var(--primary); }
+  .eq-op.minus { color: #36A6D6; }
+
+  .eq-blank {
+    min-width: clamp(68px, 13vw, 108px);
+    height: clamp(58px, 10.5vw, 84px);
+    border-radius: 18px;
+    border: 4px dashed #BCC9D6;
+    background: #F8FBFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--primary-dark);
+    transition: all 0.2s;
+  }
+  .eq-blank.filled { border-style: solid; border-color: var(--secondary); background: #E8FBF9; color: var(--text); }
+  .eq-blank.correct { border-style: solid; border-color: var(--green); background: #E9FCEF; color: #1F8A40; transform: scale(1.07); }
+  .eq-blank.active-step {
+    border-style: solid;
+    border-color: var(--cherry);
+    background: #FFF0F3;
+    color: var(--cherry-dark);
+    box-shadow: 0 0 0 4px rgba(232, 74, 95, 0.18);
+  }
+
+  /* PIYO (3yo) BIG VISUAL STAGE */
+  .piyo-visual-stage {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    max-width: 680px;
+    background: #FFFDF4;
+    border: 3px solid #FFE299;
+    border-radius: 22px;
+    padding: 12px 14px;
+  }
+  .piyo-visual-stage.active { display: flex; }
+
+  .piyo-count-banner {
+    font-size: 14px;
+    font-weight: 900;
+    color: #8A5A00;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .piyo-item {
+    width: 54px;
+    height: 54px;
+    border-radius: 16px;
+    background: #FFF9EB;
+    border: 3px solid #F5DFAC;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.12s, background 0.15s;
+  }
+  .piyo-item:active { transform: scale(0.9); }
+  .piyo-item.counted { background: #E2FAEA; border-color: #58C973; transform: scale(1.07); }
+  .piyo-item.subtracted { opacity: 0.34; background: #F3F4F6; border: 3px dashed #BCC3CC; cursor: default; }
+  .piyo-item.subtracted::after { content: ""; position: absolute; width: 80%; height: 4px; background: #98A2B3; transform: rotate(-35deg); border-radius: 2px; }
+
+  /* CHERRY INTERACTIVE DIAGRAM */
+  .cherry-stage-wrap {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    max-width: 720px;
+  }
+  .cherry-stage-wrap.active { display: flex; }
+
+  .step-pills { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+
+  .step-pill {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 900;
+    background: #F2F3F7;
+    color: #9396A6;
+    border: 2px solid #E2E5EE;
+    transition: all 0.2s;
+  }
+  .step-pill.current { background: var(--cherry); color: #fff; border-color: var(--cherry-dark); transform: scale(1.05); }
+  .step-pill.done { background: #E6FAEC; color: #268742; border-color: #7ED998; }
+
+  .cherry-eq-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: clamp(8px, 2.4vw, 20px);
+    padding: 2px 8px;
+  }
+  .cherry-col { display: flex; flex-direction: column; align-items: center; position: relative; }
+
+  .cherry-num {
+    font-size: clamp(38px, 7.5vw, 62px);
+    font-weight: 900;
+    line-height: 1.1;
+    min-width: 52px;
+    text-align: center;
+    padding: 2px 6px;
+    border-radius: 14px;
+    transition: all 0.25s;
+  }
+  .cherry-num.glow-ten { background: #FFF3C4; box-shadow: 0 0 0 4px #FFD166; color: #B86B00; }
+  .cherry-num.glow-sub { background: #E6F7FF; box-shadow: 0 0 0 4px #6CCFF6; color: #16729E; }
+  .cherry-op { font-size: clamp(36px, 7vw, 58px); font-weight: 900; line-height: 1.1; padding-top: 2px; }
+
+  .cherry-branches { display: flex; flex-direction: column; align-items: center; margin-top: -2px; }
+  .cherry-svg { width: 112px; height: 30px; overflow: visible; }
+  .cherry-fruits-row { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: -4px; }
+
+  .cherry-berry {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    border: 4px dashed #F4A5B5;
+    background: #FFF6F8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: 900;
+    color: var(--cherry-dark);
+    transition: all 0.25s;
+  }
+  .cherry-berry.active {
+    border-style: solid;
+    border-color: var(--cherry);
+    background: #FFE2E8;
+    transform: scale(1.1);
+    box-shadow: 0 0 0 5px rgba(232, 74, 95, 0.22);
+    animation: pulseBerry 1.1s infinite ease-in-out;
+  }
+  .cherry-berry.filled {
+    border-style: solid;
+    border-color: #E84A5F;
+    background: linear-gradient(145deg, #FF758F, #E84A5F);
+    color: #fff;
+    box-shadow: 0 4px 0 #B82E42;
+    animation: none;
+  }
+  .cherry-berry.ten-highlight {
+    border-color: #E5A000;
+    background: linear-gradient(145deg, #FFE066, #FFB703);
+    color: #7A4B00;
+    box-shadow: 0 4px 0 #CC8A00;
+  }
+  .cherry-berry.used-dim { opacity: 0.55; transform: scale(0.95); }
+
+  @keyframes pulseBerry {
+    0%, 100% { transform: scale(1.06); }
+    50% { transform: scale(1.14); }
+  }
+
+  .cherry-helper-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    background: #FFF9E6;
+    border: 3px solid #FFD88A;
+    border-radius: 16px;
+    padding: 6px 14px;
+    font-size: clamp(15px, 2.3vw, 19px);
+    font-weight: 900;
+    color: #8A5200;
+    min-height: 40px;
+  }
+  .hl-badge { display: inline-flex; align-items: center; justify-content: center; padding: 2px 9px; border-radius: 10px; background: #FFD166; color: #6B3E00; }
+  .hl-badge.pink { background: #FF6B8B; color: #fff; }
+  .hl-badge.blue { background: #5CC8F2; color: #fff; }
+  .hl-badge.green { background: #58C973; color: #fff; }
+
+  /* TEN-FRAME VISUALIZER */
+  .tenframe-area {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    width: 100%;
+    background: #FFFDF7;
+    border: 3px solid #F4E4BC;
+    border-radius: 20px;
+    padding: 9px 10px;
+  }
+  .tenframe-block { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .tenframe-caption { font-size: 12px; font-weight: 900; color: #8C6D2E; background: #FFF4D4; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+  .tenframe-caption.full { background: #FFD166; color: #6E4100; }
+
+  .tenframe-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 38px);
+    grid-template-rows: repeat(2, 38px);
+    gap: 4px;
+    padding: 6px;
+    background: #fff;
+    border: 3px solid #DFCFA8;
+    border-radius: 14px;
+    transition: all 0.3s;
+  }
+  .tenframe-grid.ten-complete { border-color: #F4A618; background: #FFF9E0; box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.4); }
+
+  .tf-cell {
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    background: #F9F6EE;
+    border: 2px dashed #E2D7BC;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 21px;
+    position: relative;
+    transition: all 0.25s;
+  }
+  .tf-cell.filled-a { background: #FFF0F0; border: 2px solid #FFB3B3; }
+  .tf-cell.filled-b { background: #FFF4E0; border: 2px solid #FFC266; animation: popIn 0.32s ease; }
+  .tf-cell.need-slot { background: #FFF0F5; border: 2px dashed #FF6B8B; color: #FF6B8B; font-size: 14px; font-weight: 900; }
+  .tf-cell.crossed { background: #F2F3F5; border: 2px dashed #C0C5CE; opacity: 0.36; }
+  .tf-cell.crossed::after { content: ""; position: absolute; width: 78%; height: 3px; background: #8D95A5; transform: rotate(-35deg); border-radius: 2px; }
+  .tf-cell.highlight-remain { background: #E5FAEC; border: 2px solid #58C973; transform: scale(1.05); }
+
+  @keyframes popIn {
+    0% { transform: scale(0.4); opacity: 0; }
+    70% { transform: scale(1.16); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* Normal Hint Panel */
+  .hint-toggle-btn {
+    background: #FFF4D4;
+    border: 3px solid #F7C948;
+    color: #8A5A00;
+    border-radius: 999px;
+    padding: 6px 15px;
+    font-size: 14px;
+    font-weight: 900;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 3px 0 #E0B235;
+  }
+  .hint-toggle-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #E0B235; }
+
+  .hint-panel {
+    width: 100%;
+    max-width: 700px;
+    background: #FFFDF4;
+    border: 3px solid #FFE299;
+    border-radius: 20px;
+    padding: 10px 12px;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .hint-panel.open { display: flex; animation: fadeIn 0.25s ease; }
+
+  .hint-tabs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .hint-tab-btn {
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 2px solid #E8C56B;
+    background: #fff;
+    color: #8A5A00;
+    font-size: 13px;
+    font-weight: 900;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .hint-tab-btn.active { background: #FF8C42; border-color: #E06D22; color: #fff; }
+  .hint-tab-btn.cherry-tab.active { background: var(--cherry); border-color: var(--cherry-dark); color: #fff; }
+
+  .hint-guide-text {
+    font-size: 13px;
+    font-weight: 800;
+    color: #8A5A00;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    text-align: center;
+  }
+  .hint-reset-btn {
+    background: #fff;
+    border: 2px solid #E8C56B;
+    border-radius: 12px;
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #8A5A00;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .hint-groups { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; width: 100%; }
+  .hint-group { display: flex; flex-wrap: wrap; gap: 6px; max-width: 280px; justify-content: center; background: #fff; border: 2px solid #F2E6C9; border-radius: 16px; padding: 7px 9px; }
+  .hint-plus-mark { font-size: 24px; font-weight: 900; color: var(--primary); }
+
+  .count-item {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: #FFF9EB;
+    border: 2px solid #F5DFAC;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.12s, background 0.15s;
+  }
+  .count-item:active { transform: scale(0.9); }
+  .count-item.counted { background: #E2FAEA; border-color: #58C973; transform: scale(1.06); }
+  .count-num-tag {
+    position: absolute;
+    top: -8px;
+    right: -6px;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #FF6B6B;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.18);
+  }
+  .count-item.subtracted { opacity: 0.32; background: #F3F4F6; border: 2px dashed #BCC3CC; cursor: default; }
+  .count-item.subtracted::after { content: ""; position: absolute; width: 80%; height: 3px; background: #98A2B3; transform: rotate(-35deg); border-radius: 2px; }
+
+  /* Choices & Keypad */
+  .choices-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(112px, 195px));
+    gap: 10px;
+    width: 100%;
+    justify-content: center;
+    margin-top: 2px;
+  }
+  .choices-grid.three-col {
+    grid-template-columns: repeat(3, minmax(88px, 165px));
+  }
+  .choice-btn {
+    height: clamp(62px, 10.5vw, 82px);
+    border-radius: 20px;
+    border: 4px solid #CFE4F7;
+    background: linear-gradient(180deg, #FFFFFF 0%, #F2F9FF 100%);
+    font-size: clamp(28px, 5.2vw, 40px);
+    font-weight: 900;
+    color: var(--text);
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 6px 0 #B5D2EB;
+    transition: transform 0.1s, box-shadow 0.1s, opacity 0.2s;
+  }
+  .choice-btn.cherry-choice { border-color: #FFC2D1; background: linear-gradient(180deg, #FFFFFF 0%, #FFF2F5 100%); box-shadow: 0 6px 0 #F2A5B8; }
+  .choice-btn.piyo-choice { border-color: #FFD166; background: linear-gradient(180deg, #FFFFFF 0%, #FFF9E6 100%); box-shadow: 0 6px 0 #E5B95C; }
+  .choice-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #B5D2EB; }
+  .choice-btn.wrong-tried { opacity: 0.35; background: #F5F5F7; border-color: #DCDCE2; box-shadow: 0 2px 0 #D0D0D8; animation: shakeX 0.35s ease; pointer-events: none; }
+  .choice-btn.right-picked { background: linear-gradient(180deg, #74E38E 0%, #48C466 100%); border-color: #36A652; color: #fff; box-shadow: 0 6px 0 #2B8A42; transform: scale(1.05); }
+
+  @keyframes shakeX {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-8px); }
+    50% { transform: translateX(8px); }
+    75% { transform: translateX(-5px); }
+  }
+
+  .keypad-wrap { display: none; flex-direction: column; align-items: center; gap: 8px; width: 100%; max-width: 440px; }
+  .keypad-wrap.active { display: flex; }
+  .keypad-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; width: 100%; }
+  .key-btn { height: 54px; border-radius: 15px; border: 3px solid #D3E4F3; background: #fff; font-size: 24px; font-weight: 900; color: var(--text); cursor: pointer; font-family: inherit; box-shadow: 0 4px 0 #BDD3E7; }
+  .key-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #BDD3E7; }
+  .keypad-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; width: 100%; }
+  .btn-clear { height: 52px; border-radius: 16px; border: 3px solid #E5D4C0; background: #FFF6EB; font-size: 17px; font-weight: 900; color: #9A5F24; cursor: pointer; font-family: inherit; box-shadow: 0 4px 0 #D9C3A8; }
+  .btn-submit { height: 52px; border-radius: 16px; border: 3px solid #35A853; background: linear-gradient(180deg, #6CE087 0%, #4AC767 100%); font-size: 20px; font-weight: 900; color: #fff; cursor: pointer; font-family: inherit; box-shadow: 0 5px 0 #2D8E45; }
+  .btn-submit:active, .btn-clear:active { transform: translateY(3px); }
+
+  /* Clear / Reward Screen */
+  .clear-card {
+    background: #fff;
+    border-radius: 30px;
+    padding: 22px 18px;
+    box-shadow: var(--shadow);
+    border: 5px solid #FFE08A;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    margin: auto 0;
+  }
+  .clear-title { font-size: clamp(24px, 4.8vw, 34px); font-weight: 900; color: var(--primary-dark); }
+  .clear-theme-banner {
+    background: #FFF4D4;
+    border: 3px solid #FFD166;
+    color: #8A5000;
+    border-radius: 999px;
+    padding: 5px 16px;
+    font-size: 15px;
+    font-weight: 900;
+  }
+  .perfect-banner {
+    background: linear-gradient(90deg, #FF595E, #FF924C, #FFCA3A, #58C973, #4CC9F0, #9B7EDE);
+    color: #fff;
+    border-radius: 999px;
+    padding: 6px 18px;
+    font-size: 14px;
+    font-weight: 900;
+    box-shadow: 0 4px 14px rgba(255, 146, 76, 0.4);
+    display: none;
+  }
+  .perfect-banner.show { display: inline-block; animation: pulseBox 1.2s infinite ease-in-out; }
+
+  .gacha-row {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .gacha-box {
+    width: 156px;
+    height: 168px;
+    border-radius: 28px;
+    background: linear-gradient(135deg, #FFF3C4, #FFD166);
+    border: 5px solid #F0A824;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 10px 0 #D48C14;
+    transition: transform 0.15s;
+    animation: pulseBox 1.3s infinite ease-in-out;
+    padding: 8px;
+  }
+  .gacha-box.bonus-box {
+    background: linear-gradient(135deg, #FFE2F2, #C77DFF);
+    border-color: #9D4EDD;
+    box-shadow: 0 10px 0 #7B2CBF;
+  }
+  .gacha-box.bonus-box .gacha-label { color: #fff; }
+  .gacha-box:active { transform: scale(0.93); }
+  .gacha-box.opened {
+    animation: none;
+    background: linear-gradient(135deg, #FFFDF5, #E9FAFF);
+    border-color: #6CCFF6;
+    box-shadow: 0 8px 20px rgba(108, 207, 246, 0.35);
+    cursor: default;
+  }
+  .gacha-box.opened .gacha-label { color: #6E4100; }
+
+  @keyframes pulseBox {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    50% { transform: scale(1.06) rotate(2deg); }
+  }
+
+  .gacha-emoji { font-size: 64px; line-height: 1; }
+  .gacha-name { font-size: 14px; font-weight: 900; color: var(--purple); margin-top: 4px; }
+  .gacha-label { font-size: 13px; font-weight: 900; color: #8A5000; margin-top: 4px; }
+  .sticker-reveal-name { font-size: 17px; font-weight: 900; color: var(--purple); min-height: 24px; line-height: 1.4; }
+  .clear-stars-row { font-size: 24px; letter-spacing: 3px; }
+  .clear-combo-stat { font-size: 14px; font-weight: 900; color: #E05A2B; }
+
+  .primary-btn {
+    background: linear-gradient(180deg, #FFA25C 0%, #FF7F2A 100%);
+    color: #fff;
+    border: none;
+    border-radius: 20px;
+    padding: 12px 24px;
+    font-size: 18px;
+    font-weight: 900;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 6px 0 #D96012;
+  }
+  .primary-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #D96012; }
+
+  .secondary-btn {
+    background: linear-gradient(180deg, #6CE0D7 0%, #3FC2B8 100%);
+    color: #fff;
+    border: none;
+    border-radius: 20px;
+    padding: 12px 20px;
+    font-size: 17px;
+    font-weight: 900;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 6px 0 #2A968E;
+  }
+  .secondary-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #2A968E; }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+  /* STICKER BOOK (GROUPED BY LEVEL) */
+  .sticker-book-card {
+    background: #fff;
+    border-radius: 26px;
+    padding: 16px;
+    box-shadow: var(--shadow);
+    border: 4px solid #FFD6E5;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .sticker-filter-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .filter-chip {
+    border: 2px solid #E2DCEB;
+    background: #FAF8FC;
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .filter-chip.active {
+    background: var(--pink);
+    border-color: #DB4C7D;
+    color: #fff;
+  }
+
+  .sticker-series-section {
+    background: #FFFDF9;
+    border: 3px solid #F2E8D5;
+    border-radius: 22px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .series-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .series-title {
+    font-size: 15px;
+    font-weight: 900;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .series-progress {
+    font-size: 13px;
+    font-weight: 900;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #FFF3D1;
+    color: #8A5400;
+  }
+  .series-progress.done {
+    background: linear-gradient(135deg, #FFD166, #FF9F1C);
+    color: #fff;
+  }
+
+  .sticker-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .sticker-slot {
+    background: #FFF9FB;
+    border: 3px dashed #F0C4D4;
+    border-radius: 18px;
+    padding: 10px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 92px;
+    position: relative;
+    transition: transform 0.15s;
+  }
+
+  .sticker-slot.owned {
+    background: linear-gradient(180deg, #FFFFFF 0%, #FFF7DB 100%);
+    border: 3px solid #FFD166;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(255, 209, 102, 0.28);
+  }
+  .sticker-slot.owned.rare-holo {
+    background: linear-gradient(135deg, #FFF7D6 0%, #FFE4F2 50%, #E0F7FF 100%);
+    border-color: #C77DFF;
+    box-shadow: 0 4px 14px rgba(199, 125, 255, 0.35);
+  }
+  .sticker-slot.owned:active { transform: scale(0.93); }
+  .sticker-slot .s-icon { font-size: clamp(30px, 5vw, 40px); line-height: 1.1; }
+  .sticker-slot:not(.owned) .s-icon { opacity: 0.16; filter: grayscale(1); }
+  .sticker-slot .s-name { font-size: 11px; font-weight: 800; color: var(--text); text-align: center; line-height: 1.2; }
+
+  .sticker-count {
+    position: absolute;
+    top: 4px;
+    right: 5px;
+    background: var(--pink);
+    color: #fff;
+    border-radius: 999px;
+    padding: 1px 6px;
+    font-size: 10px;
+    font-weight: 900;
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(35, 38, 52, 0.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .modal-card {
+    background: #fff;
+    border-radius: 26px;
+    padding: 20px;
+    width: 100%;
+    max-width: 540px;
+    max-height: 90dvh;
+    overflow-y: auto;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.2);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .modal-card.compact {
+    max-width: 380px;
+    text-align: center;
+  }
+
+  .modal-title { font-size: 20px; font-weight: 900; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .setting-group { background: #F8FAFC; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .setting-label { font-size: 15px; font-weight: 900; color: var(--text); }
+  .seg-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .seg-btn {
+    flex: 1;
+    min-width: 110px;
+    padding: 9px 10px;
+    border-radius: 14px;
+    border: 3px solid #DCE5EE;
+    background: #fff;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .seg-btn.active { background: var(--primary); border-color: var(--primary-dark); color: #fff; }
+
+  .partner-picker { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .partner-opt { width: 58px; height: 58px; border-radius: 16px; border: 3px solid #E2E8F0; background: #fff; font-size: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .partner-opt.active { border-color: var(--primary); background: #FFF3E5; transform: scale(1.08); }
+  .parent-record { font-size: 14px; color: var(--muted); line-height: 1.6; }
+
+  .danger-btn {
+    background: #FFF0F0;
+    border: 2px solid #F7B5B5;
+    color: #C93A3A;
+    border-radius: 12px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    align-self: flex-start;
+  }
+
+  .reset-confirm-box {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    background: #FFF0F0;
+    border: 2px solid #F5A3A3;
+    border-radius: 14px;
+    padding: 10px 12px;
+    font-size: 13px;
+    font-weight: 800;
+    color: #B91C1C;
+  }
+  .reset-confirm-box.open { display: flex; }
+
+  .danger-solid-btn {
+    background: #E53E3E;
+    border: none;
+    color: #fff;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 900;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .cancel-btn {
+    background: #fff;
+    border: 2px solid #CBD5E1;
+    color: var(--text);
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 900;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  @media (min-width: 720px) {
+    .choices-grid:not(.three-col) { grid-template-columns: repeat(4, minmax(120px, 165px)); }
+  }
+
+  /* Compact fit for iPhone 13 (390x665) & small mobile screens */
+  @media (max-width: 520px) {
+    .sticker-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .hero-right { align-items: flex-start; }
+
+    body.in-play .app-shell { padding: 6px 8px 10px; }
+    .play-header { padding: 6px 9px; margin-bottom: 6px; gap: 6px; }
+    .stage-card { padding: 10px 10px 12px; gap: 7px; border-radius: 22px; }
+    .coach-avatar-wrap { width: 46px; height: 46px; }
+    .coach-avatar { font-size: 34px; }
+    .coach-crown { font-size: 18px; top: -12px; }
+    .coach-msg { padding: 6px 10px; font-size: 13px; }
+
+    .cherry-stage-wrap { gap: 6px; }
+    .cherry-num { font-size: 34px; min-width: 44px; }
+    .cherry-op { font-size: 32px; }
+    .cherry-svg { width: 92px; height: 24px; }
+    .cherry-fruits-row { gap: 12px; }
+    .cherry-berry { width: 42px; height: 42px; font-size: 20px; border-width: 3px; }
+    .cherry-helper-bar { padding: 5px 10px; font-size: 14px; min-height: 34px; }
+
+    /* Side-by-side 2 ten-frames fit cleanly in 390px! */
+    .tenframe-area { padding: 6px 6px; gap: 6px; flex-wrap: nowrap; }
+    .tenframe-caption { font-size: 10px; padding: 2px 6px; }
+    .tenframe-grid {
+      grid-template-columns: repeat(5, 27px);
+      grid-template-rows: repeat(2, 27px);
+      gap: 3px;
+      padding: 4px;
+      border-width: 2px;
+    }
+    .tf-cell { width: 27px; height: 27px; font-size: 15px; border-radius: 6px; }
+
+    .choice-btn { height: 58px; font-size: 28px; border-radius: 16px; }
+    .choices-grid { gap: 8px; }
+    .piyo-item { width: 46px; height: 46px; font-size: 26px; }
+    .gacha-box { width: 142px; height: 156px; }
+    .gacha-emoji { font-size: 56px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="fx-canvas"></canvas>
+
+<!-- Combo Cut-in Banner -->
+<div class="combo-cutin" id="combo-cutin">
+  <div class="ci-num" id="ci-num">⚡ 3れんぞく！ ⚡</div>
+  <div class="ci-sub" id="ci-sub">すごいパワーだ！</div>
+</div>
+
+<div class="app-shell">
+  <!-- Top Bar (hidden during Play for single-screen fit & mis-tap prevention) -->
+  <header class="topbar">
+    <div class="brand">🌈 わくわく！さんすうランド</div>
+    <div class="top-actions">
+      <button class="icon-btn" id="btn-voice" onclick="toggleVoice()">🗣️ こえ ON</button>
+      <button class="icon-btn" id="btn-sound" onclick="toggleSound()">🔊 おと ON</button>
+      <button class="icon-btn" id="btn-stickers" onclick="openStickerBook()">⭐ シールちょう</button>
+      <button class="icon-btn" id="btn-settings" onclick="openSettings()">⚙️ せってい</button>
+    </div>
+  </header>
+
+  <!-- HOME SCREEN -->
+  <main id="screen-home" class="screen active">
+    <section class="hero-card">
+      <div class="hero-top-row">
+        <div class="profile-switch-bar" role="group" aria-label="あそぶ ひとを えらぶ">
+          <button class="profile-chip" id="prof-5yo" onclick="switchProfile('5yo')">🎒 5さい モード</button>
+          <button class="profile-chip" id="prof-3yo" onclick="switchProfile('3yo')">🐣 3さい モード</button>
+        </div>
+        <div class="stats-pill-group">
+          <div class="stat-pill" onclick="openStickerBook()">🎁 シール <span id="home-sticker-count">0</span> / <span id="home-sticker-total">55</span></div>
+          <div class="stat-pill">🔥 さいこう <span id="home-best-combo">0</span>れんぞく</div>
+        </div>
+      </div>
+
+      <div class="hero-main-row">
+        <div class="partner-box">
+          <div class="partner-avatar" id="home-avatar" onclick="petPartner()" title="タップしてみてね！">🐻</div>
+          <div class="speech-bubble" id="home-speech" onclick="speakHomeSpeech()">きょうも いっしょに さんすう あそぼう！</div>
+        </div>
+        <div class="hero-right">
+          <div class="profile-status-pill" id="profile-status-pill">📋 1〜9まで・ヒント：まちがえたら・5もん</div>
+          <div class="style-switch-bar" title="れんぞく せいかい の えんしゅつ">
+            <span style="font-size:12px; font-weight:900; color:var(--muted); padding-left:6px;">えんしゅつ：</span>
+            <button class="style-chip" id="style-cool" onclick="setEffectStyle('cool')">⚡ かっこいい</button>
+            <button class="style-chip" id="style-cute" onclick="setEffectStyle('cute')">🎀 かわいい</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="home-sections-wrap" id="home-sections-wrap">
+    <!-- 3YO BEGINNER COURSE -->
+    <section class="piyo-section-box" id="section-piyo">
+      <div class="piyo-section-header">
+        <div class="piyo-section-title">🐣 3さい〜 ぴよぴよ コース（えを みて かぞえよう！）</div>
+        <div class="piyo-sub-tag">5まで・3たく・いつも えつき！</div>
+      </div>
+      <div class="level-grid">
+        <button class="level-card lv-p1" onclick="startLevel('piyo_add')">
+          <div class="level-head">
+            <span class="level-badge">ぴよぴよ 1</span>
+            <span class="level-sticker-pill" id="sp-piyo_add">🍓 0/5</span>
+          </div>
+          <div class="level-name">えをみて たしざん（5まで）</div>
+          <div class="level-desc">りんごを タップして 1、2、3… あわせて いくつ？</div>
+          <div class="level-footer-row">
+            <span class="level-example">🍎2 + 🍊1 = 3</span>
+            <span class="level-theme-tag">🍓 くだものシール</span>
+          </div>
+        </button>
+
+        <button class="level-card lv-p2" onclick="startLevel('piyo_sub')">
+          <div class="level-head">
+            <span class="level-badge">ぴよぴよ 2</span>
+            <span class="level-sticker-pill" id="sp-piyo_sub">🐶 0/5</span>
+          </div>
+          <div class="level-name">えをみて ひきざん（5まで）</div>
+          <div class="level-desc">たべちゃったら のこりは いくつかな？</div>
+          <div class="level-footer-row">
+            <span class="level-example">🍎4 - 1 = 3</span>
+            <span class="level-theme-tag">🐶 わんにゃんシール</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- CHERRY DOJO -->
+    <section class="cherry-section-box" id="section-cherry">
+      <div class="cherry-section-header">
+        <div class="cherry-section-title">🍒 さくらんぼ けいさん どうじょう</div>
+        <div class="cherry-sub-tag">コースごとの げんていシール を あつめよう！</div>
+      </div>
+      <div class="level-grid">
+        <button class="level-card lv-c1" onclick="startLevel('cherry_make10')">
+          <div class="level-head">
+            <span class="level-badge">ステップ 1</span>
+            <span class="level-sticker-pill" id="sp-cherry_make10">🍰 0/5</span>
+          </div>
+          <div class="level-name">10を つくろう！</div>
+          <div class="level-desc">さくらんぼ の じゅんび！あと いくつで 10？</div>
+          <div class="level-footer-row">
+            <span class="level-example">7 + [ 3 ] = 10</span>
+            <span class="level-theme-tag">🍰 スイーツシール</span>
+          </div>
+        </button>
+
+        <button class="level-card lv-c2" onclick="startLevel('cherry_add')">
+          <div class="level-head">
+            <span class="level-badge">ステップ 2</span>
+            <span class="level-sticker-pill" id="sp-cherry_add">🦁 0/5</span>
+          </div>
+          <div class="level-name">さくらんぼ たしざん</div>
+          <div class="level-desc">わけて 10を つくって くりあがり！</div>
+          <div class="level-footer-row">
+            <span class="level-example">8 + 5 → 13</span>
+            <span class="level-theme-tag">🦁 どうぶつシール</span>
+          </div>
+        </button>
+
+        <button class="level-card lv-c3" onclick="startLevel('cherry_sub')">
+          <div class="level-head">
+            <span class="level-badge">ステップ 3</span>
+            <span class="level-sticker-pill" id="sp-cherry_sub">🐬 0/5</span>
+          </div>
+          <div class="level-name">さくらんぼ ひきざん</div>
+          <div class="level-desc">10から ひいて のこりと あわせる！</div>
+          <div class="level-footer-row">
+            <span class="level-example">13 - 6 → 7</span>
+            <span class="level-theme-tag">🐬 うみのシール</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- REGULAR LEVELS -->
+    <div class="section-title" id="regular-section-header">
+      <span id="regular-section-title">🎯 ふつうの レベルで チャレンジ！</span>
+      <div class="quick-mode-bar">
+        <button class="mode-chip" id="chip-choice" onclick="quickSetInput('choice')">👆 4たく</button>
+        <button class="mode-chip" id="chip-keypad" onclick="quickSetInput('keypad')">🔢 すうじをおす</button>
+      </div>
+    </div>
+
+    <section class="level-grid" id="regular-level-grid">
+      <button class="level-card lv-1" id="card-add_easy" onclick="startLevel('add_easy')">
+        <div class="level-head">
+          <span class="level-badge">レベル 1</span>
+          <span class="level-sticker-pill" id="sp-add_easy">🚒 0/5</span>
+        </div>
+        <div class="level-name">はじめての たしざん</div>
+        <div class="level-desc">こたえが 10までの たしざん</div>
+        <div class="level-footer-row">
+          <span class="level-example">3 + 4 = 7</span>
+          <span class="level-theme-tag">🚒 くるまシール</span>
+        </div>
+      </button>
+
+      <button class="level-card lv-2 hard-for-3yo" id="card-add_carry" onclick="startLevel('add_carry')">
+        <div class="level-head">
+          <span class="level-badge">レベル 2</span>
+          <span class="level-sticker-pill" id="sp-add_carry">🚄 0/5</span>
+        </div>
+        <div class="level-name">くりあがり たしざん</div>
+        <div class="level-desc">10を こえる たしざん（さくらんぼヒントつき）</div>
+        <div class="level-footer-row">
+          <span class="level-example">7 + 5 = 12</span>
+          <span class="level-theme-tag">🚄 のりものシール</span>
+        </div>
+      </button>
+
+      <button class="level-card lv-3" id="card-sub_easy" onclick="startLevel('sub_easy')">
+        <div class="level-head">
+          <span class="level-badge">レベル 3</span>
+          <span class="level-sticker-pill" id="sp-sub_easy">🦋 0/5</span>
+        </div>
+        <div class="level-name">はじめての ひきざん</div>
+        <div class="level-desc">10までの かずから ひく ひきざん</div>
+        <div class="level-footer-row">
+          <span class="level-example">8 - 3 = 5</span>
+          <span class="level-theme-tag">🦋 むし・はなシール</span>
+        </div>
+      </button>
+
+      <button class="level-card lv-4 hard-for-3yo" id="card-sub_borrow" onclick="startLevel('sub_borrow')">
+        <div class="level-head">
+          <span class="level-badge">レベル 4</span>
+          <span class="level-sticker-pill" id="sp-sub_borrow">🦖 0/5</span>
+        </div>
+        <div class="level-name">くりさがり ひきざん</div>
+        <div class="level-desc">11〜18から ひく（さくらんぼヒントつき）</div>
+        <div class="level-footer-row">
+          <span class="level-example">13 - 6 = 7</span>
+          <span class="level-theme-tag">🦖 きょうりゅうシール</span>
+        </div>
+      </button>
+
+      <button class="level-card lv-5" id="card-mix_easy" onclick="startLevel('mix_easy')">
+        <div class="level-head">
+          <span class="level-badge">レベル 5</span>
+          <span class="level-sticker-pill" id="sp-mix_easy">🪐 0/5</span>
+        </div>
+        <div class="level-name">やさしい ミックス</div>
+        <div class="level-desc">10までの たしざん・ひきざん いろいろ でるよ！</div>
+        <div class="level-footer-row">
+          <span class="level-example">4 + 5、9 - 2</span>
+          <span class="level-theme-tag">🪐 うちゅうシール</span>
+        </div>
+      </button>
+
+      <button class="level-card lv-6 hard-for-3yo" id="card-mix_all" onclick="startLevel('mix_all')">
+        <div class="level-head">
+          <span class="level-badge">レベル 6</span>
+          <span class="level-sticker-pill" id="sp-mix_all">👑 0/5</span>
+        </div>
+        <div class="level-name">スーパー ミックス</div>
+        <div class="level-desc">くりあがり・くりさがりも ぜんぶでるよ！</div>
+        <div class="level-footer-row">
+          <span class="level-example">8 + 7、15 - 8</span>
+          <span class="level-theme-tag">👑 でんせつレア</span>
+        </div>
+      </button>
+    </section>
+
+    <div class="advanced-toggle-wrap" id="extra-courses-toggle-wrap">
+      <button class="advanced-toggle-btn" id="btn-toggle-extra-courses" onclick="toggleExtraCourses()">🔓 もっと むずかしい コースも みる ▼</button>
+    </div>
+    </div>
+  </main>
+
+  <!-- PLAY SCREEN -->
+  <section id="screen-play" class="screen">
+    <div class="play-header">
+      <button class="icon-btn mini" onclick="requestGoHomeFromPlay()">🏠 もどる</button>
+      <div class="progress-wrap">
+        <div class="progress-dots" id="progress-dots"></div>
+      </div>
+      <div class="play-header-right">
+        <div class="combo-badge" id="combo-badge">🔥 1れんぞく！</div>
+        <button class="icon-btn mini" id="btn-play-voice" onclick="toggleVoice()" title="こえの オン・オフ">🗣️</button>
+        <button class="icon-btn mini" id="btn-play-sound" onclick="toggleSound()" title="おとの オン・オフ">🔊</button>
+      </div>
+    </div>
+
+    <div class="stage-card" id="stage-card">
+      <div class="coach-row">
+        <div class="coach-avatar-wrap" id="coach-avatar-wrap" onclick="replayCurrentPrompt()" title="タップすると もういちど よむよ">
+          <div class="coach-aura"></div>
+          <div class="coach-crown">👑</div>
+          <div class="coach-avatar" id="play-avatar">🐻</div>
+        </div>
+        <div class="coach-msg" id="coach-msg" onclick="replayCurrentPrompt()">こたえは いくつかな？</div>
+      </div>
+
+      <!-- NORMAL & PIYO EQUATION -->
+      <div class="equation-box" id="equation-box">
+        <span id="eq-a">3</span>
+        <span class="eq-op" id="eq-op">+</span>
+        <span id="eq-b">4</span>
+        <span>=</span>
+        <span class="eq-blank" id="eq-blank">？</span>
+      </div>
+
+      <!-- PIYO (3yo) ALWAYS-ON VISUAL COUNTER -->
+      <div class="piyo-visual-stage" id="piyo-visual-stage">
+        <div class="piyo-count-banner">
+          <span id="piyo-count-status">タップして 1、2、3… と かぞえてみよう！</span>
+          <button class="hint-reset-btn" onclick="resetPiyoCount()">🔄 もういちど</button>
+        </div>
+        <div class="hint-groups" id="piyo-groups"></div>
+      </div>
+
+      <!-- CHERRY INTERACTIVE STAGE -->
+      <div class="cherry-stage-wrap" id="cherry-stage-wrap">
+        <div class="step-pills" id="cherry-step-pills"></div>
+        <div class="cherry-eq-row" id="cherry-eq-row"></div>
+        <div class="cherry-helper-bar" id="cherry-helper-bar"></div>
+        <div class="tenframe-area" id="cherry-tenframe-area"></div>
+      </div>
+
+      <!-- NORMAL HINT -->
+      <button class="hint-toggle-btn" id="btn-hint-toggle" onclick="toggleHint()">💡 ヒントを みる</button>
+
+      <div class="hint-panel" id="hint-panel">
+        <div class="hint-tabs" id="hint-tabs" style="display:none;">
+          <button class="hint-tab-btn cherry-tab" id="tab-hint-cherry" onclick="switchHintTab('cherry')">🍒 さくらんぼで みる</button>
+          <button class="hint-tab-btn" id="tab-hint-count" onclick="switchHintTab('count')">🍎 1つずつ かぞえる</button>
+        </div>
+        <div id="hint-body-count" style="width:100%; display:flex; flex-direction:column; align-items:center; gap:8px;">
+          <div class="hint-guide-text">
+            <span id="hint-instruction">タップして 1、2、3… と かぞえてみよう！</span>
+            <button class="hint-reset-btn" onclick="resetHintCount()">🔄 かぞえなおす</button>
+          </div>
+          <div class="hint-groups" id="hint-groups"></div>
+        </div>
+        <div id="hint-body-cherry" style="width:100%; display:none; flex-direction:column; align-items:center; gap:8px;">
+          <div class="hint-guide-text" id="hint-cherry-text"></div>
+          <div class="tenframe-area" id="hint-cherry-visual" style="border:none; background:transparent; padding:2px;"></div>
+        </div>
+      </div>
+
+      <!-- Choices (3 or 4) -->
+      <div class="choices-grid" id="choices-grid"></div>
+
+      <!-- Keypad -->
+      <div class="keypad-wrap" id="keypad-wrap">
+        <div class="keypad-grid" id="keypad-grid"></div>
+        <div class="keypad-actions">
+          <button class="btn-clear" onclick="clearKeypad()">けす</button>
+          <button class="btn-submit" onclick="submitKeypad()">これで けってい！</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CLEAR / REWARD SCREEN -->
+  <section id="screen-clear" class="screen">
+    <div class="clear-card">
+      <div class="clear-title" id="clear-title">🎉 やったね！クリア！ 🎉</div>
+      <div class="clear-theme-banner" id="clear-theme-banner">🍰 スイーツ シール ゲット チャンス！</div>
+      <div class="perfect-banner" id="perfect-banner">👑 ぜんもん 1ぱつ せいかい！ ボーナス たからばこ 2こ！ 👑</div>
+      <div class="clear-stars-row" id="clear-stars-row">🌟🌟🌟🌟🌟</div>
+      <div class="clear-combo-stat" id="clear-combo-stat"></div>
+      <div style="font-size:16px; font-weight:800; color:var(--text);" id="clear-subtitle">
+        たからばこを タップして シールを ゲットしよう！
+      </div>
+
+      <div class="gacha-row" id="gacha-row"></div>
+      <div class="sticker-reveal-name" id="sticker-reveal-name"></div>
+
+      <div class="btn-row" id="clear-actions" style="opacity:0; pointer-events:none; transition:opacity 0.3s;">
+        <button class="primary-btn" onclick="retryCurrentLevel()">🔁 もういっかい あそぶ</button>
+        <button class="secondary-btn" onclick="openStickerBook()">⭐ シールちょうを みる</button>
+        <button class="icon-btn" onclick="goHome()">🏠 レベルを えらぶ</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- STICKER BOOK SCREEN -->
+  <section id="screen-stickers" class="screen">
+    <div class="play-header">
+      <button class="icon-btn" onclick="goHome()">🏠 もどる</button>
+      <div style="font-size:17px; font-weight:900;">⭐ <span id="book-profile-label">5さい</span> シールちょう（<span id="book-count">0</span> / <span id="book-total">55</span>）</div>
+      <div style="font-size:13px; font-weight:800; color:var(--muted);">タップで ピョン♪</div>
+    </div>
+    <div class="sticker-book-card">
+      <div class="sticker-filter-row" id="sticker-filter-row"></div>
+      <div id="sticker-sections-wrap" style="display:flex; flex-direction:column; gap:14px;"></div>
+    </div>
+  </section>
+</div>
+
+<!-- LEAVE PLAY CONFIRMATION MODAL (MIS-TAP GUARD) -->
+<div class="modal-backdrop" id="modal-leave" onclick="closeLeaveIfBackdrop(event)">
+  <div class="modal-card compact">
+    <div style="font-size:44px; line-height:1;">🏠</div>
+    <div style="font-size:20px; font-weight:900;">おうち に もどる？</div>
+    <div style="font-size:14px; font-weight:700; color:var(--muted);">いま といている もんだいが とちゅう に なるよ</div>
+    <div class="btn-row" style="margin-top:6px;">
+      <button class="primary-btn" onclick="closeLeaveModal()">つづける！</button>
+      <button class="icon-btn" onclick="confirmGoHome()">もどる</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-backdrop" id="modal-settings" onclick="closeSettingsIfBackdrop(event)">
+  <div class="modal-card">
+    <div class="modal-title">
+      <span>⚙️ せってい（<span id="settings-profile-name">5さい</span>・おうちのかた用）</span>
+      <button class="icon-btn" onclick="closeSettings()">✕ とじる</button>
+    </div>
+
+    <div class="setting-group">
+      <div class="setting-label">🐾 いっしょに がんばる なかま</div>
+      <div class="partner-picker" id="partner-picker"></div>
+    </div>
+
+    <div class="setting-group">
+      <div class="setting-label">🗣️ もんだいの よみあげ（こえ）</div>
+      <div class="seg-row">
+        <button class="seg-btn" id="set-voice-on" onclick="updateSetting('voice', true)">🗣️ よみあげ ON（おすすめ）</button>
+        <button class="seg-btn" id="set-voice-off" onclick="updateSetting('voice', false)">🔇 よみあげ OFF</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <div class="setting-label">✨ れんぞく せいかい の えんしゅつ スタイル</div>
+      <div class="seg-row">
+        <button class="seg-btn" id="set-style-cool" onclick="updateSetting('effectStyle', 'cool')">⚡ かっこいい（イナズマ・ほのお）</button>
+        <button class="seg-btn" id="set-style-cute" onclick="updateSetting('effectStyle', 'cute')">🎀 かわいい（ハート・ゆめかわ）</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <div class="setting-label">📝 1かいの もんだいすう</div>
+      <div class="seg-row">
+        <button class="seg-btn" id="set-q-5" onclick="updateSetting('questionCount', 5)">5もん（さくっと）</button>
+        <button class="seg-btn" id="set-q-10" onclick="updateSetting('questionCount', 10)">10もん（しっかり）</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <div class="setting-label">👆 ふつうレベルの こたえかた</div>
+      <div class="seg-row">
+        <button class="seg-btn" id="set-in-choice" onclick="updateSetting('inputMode', 'choice')">4たく（えらぶ）</button>
+        <button class="seg-btn" id="set-in-keypad" onclick="updateSetting('inputMode', 'keypad')">すうじボタン（うちこむ）</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <div class="setting-label">🔢 たすかず・ひくかず の はんい</div>
+      <div class="seg-row">
+        <button class="seg-btn" id="set-max-5" onclick="updateSetting('maxDelta', 5)">1〜5 まで（超入門）</button>
+        <button class="seg-btn" id="set-max-9" onclick="updateSetting('maxDelta', 9)">1〜9 まで（標準）</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <div class="setting-label">💡 ふつうレベルの ヒントのだしかた</div>
+      <div class="seg-row">
+        <button class="seg-btn" id="set-hint-auto" onclick="updateSetting('hintMode', 'auto')">まちがえたら だす</button>
+        <button class="seg-btn" id="set-hint-always" onclick="updateSetting('hintMode', 'always')">いつも だす</button>
+        <button class="seg-btn" id="set-hint-manual" onclick="updateSetting('hintMode', 'manual')">ボタンで だす</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <div class="setting-label">🍒 さくらんぼ どうじょうの 10マスず（テンフレーム）</div>
+      <div class="seg-row">
+        <button class="seg-btn" id="set-tf-on" onclick="updateSetting('cherryTenFrame', true)">いつも みる（わかりやすい）</button>
+        <button class="seg-btn" id="set-tf-off" onclick="updateSetting('cherryTenFrame', false)">かくす（あんざん練習）</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <div class="setting-label">📊 これまでの きろく（<span id="record-profile-name">5さい</span>）</div>
+      <div class="parent-record" id="parent-record"></div>
+      <button class="danger-btn" id="btn-show-reset" onclick="showResetConfirm()">このコースの きろくと シールを さいしょに もどす</button>
+      <div class="reset-confirm-box" id="reset-confirm-box">
+        <div>⚠️ ほんとうに このコースの きろくと シールを ぜんぶ けしますか？（もとに もどせません）</div>
+        <div class="seg-row">
+          <button class="danger-solid-btn" onclick="executeResetData()">ぜんぶ けす</button>
+          <button class="cancel-btn" onclick="hideResetConfirm()">やめる</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== DATA & LEVEL-SPECIFIC STICKERS (11 LEVELS × 5 = 55) ====================
+const STORAGE_KEY = 'wakuwaku_sansu_land_v4';
+const LEGACY_V3_KEY = 'wakuwaku_sansu_land_v3';
+const LEGACY_V1_KEY = 'wakuwaku_sansu_land_v1';
+
+const PARTNERS = [
+  { id: 'bear', emoji: '🐻', name: 'くまさん' },
+  { id: 'rabbit', emoji: '🐰', name: 'うさぎさん' },
+  { id: 'cat', emoji: '🐱', name: 'ねこさん' },
+  { id: 'dino', emoji: '🦖', name: 'きょうりゅう' },
+  { id: 'panda', emoji: '🐼', name: 'パンダさん' },
+  { id: 'dog', emoji: '🐶', name: 'いぬさん' }
+];
+
+const LEVEL_SERIES = [
+  {
+    levelId: 'piyo_add',
+    shortLabel: '🐣 ぴよ1',
+    title: '🐣 ぴよぴよ1：えをみて たしざん（くだもの）',
+    themeIcon: '🍓',
+    themeName: 'くだもの シール',
+    color: '#FFF8E1',
+    stickers: [
+      { id: 'p1_1', icon: '🍎', name: 'りんご' },
+      { id: 'p1_2', icon: '🍊', name: 'みかん' },
+      { id: 'p1_3', icon: '🍌', name: 'バナナ' },
+      { id: 'p1_4', icon: '🍇', name: 'ぶどう' },
+      { id: 'p1_5', icon: '🍈', name: 'メロン' }
+    ]
+  },
+  {
+    levelId: 'piyo_sub',
+    shortLabel: '🐣 ぴよ2',
+    title: '🐣 ぴよぴよ2：えをみて ひきざん（わんにゃん）',
+    themeIcon: '🐶',
+    themeName: 'わんにゃん シール',
+    color: '#F1F8E9',
+    stickers: [
+      { id: 'p2_1', icon: '🐶', name: 'わんちゃん' },
+      { id: 'p2_2', icon: '🐱', name: 'ねこちゃん' },
+      { id: 'p2_3', icon: '🐰', name: 'うさぎ' },
+      { id: 'p2_4', icon: '🐹', name: 'ハムスター' },
+      { id: 'p2_5', icon: '🐥', name: 'ひよこ' }
+    ]
+  },
+  {
+    levelId: 'cherry_make10',
+    shortLabel: '🍒 ステップ1',
+    title: '🍒 ステップ1：10をつくろう（スイーツ）',
+    themeIcon: '🍰',
+    themeName: 'スイーツ シール',
+    color: '#FFEBF0',
+    stickers: [
+      { id: 'c1_1', icon: '🍒', name: 'さくらんぼ' },
+      { id: 'c1_2', icon: '🍓', name: 'いちご' },
+      { id: 'c1_3', icon: '🍰', name: 'ケーキ' },
+      { id: 'c1_4', icon: '🍦', name: 'ソフトクリーム' },
+      { id: 'c1_5', icon: '🍩', name: 'ドーナツ' }
+    ]
+  },
+  {
+    levelId: 'cherry_add',
+    shortLabel: '🍒 ステップ2',
+    title: '🍒 ステップ2：さくらんぼ たしざん（どうぶつ）',
+    themeIcon: '🦁',
+    themeName: 'どうぶつ シール',
+    color: '#FFF4E6',
+    stickers: [
+      { id: 'c2_1', icon: '🦁', name: 'ライオン' },
+      { id: 'c2_2', icon: '🐘', name: 'ぞうさん' },
+      { id: 'c2_3', icon: '🦒', name: 'きりん' },
+      { id: 'c2_4', icon: '🐨', name: 'コアラ' },
+      { id: 'c2_5', icon: '🦊', name: 'きつね' }
+    ]
+  },
+  {
+    levelId: 'cherry_sub',
+    shortLabel: '🍒 ステップ3',
+    title: '🍒 ステップ3：さくらんぼ ひきざん（うみ）',
+    themeIcon: '🐬',
+    themeName: 'うみの いきもの シール',
+    color: '#E8F7FF',
+    stickers: [
+      { id: 'c3_1', icon: '🐬', name: 'イルカ' },
+      { id: 'c3_2', icon: '🐳', name: 'くじら' },
+      { id: 'c3_3', icon: '🐧', name: 'ペンギン' },
+      { id: 'c3_4', icon: '🐙', name: 'たこさん' },
+      { id: 'c3_5', icon: '🐢', name: 'ウミガメ' }
+    ]
+  },
+  {
+    levelId: 'add_easy',
+    shortLabel: 'レベル1',
+    title: '🟢 レベル1：はじめての たしざん（くるま）',
+    themeIcon: '🚒',
+    themeName: 'はたらく くるま シール',
+    color: '#EEFCF2',
+    stickers: [
+      { id: 'l1_1', icon: '🚒', name: 'しょうぼうしゃ' },
+      { id: 'l1_2', icon: '🚓', name: 'パトカー' },
+      { id: 'l1_3', icon: '🚑', name: 'きゅうきゅうしゃ' },
+      { id: 'l1_4', icon: '🚌', name: 'バス' },
+      { id: 'l1_5', icon: '🚕', name: 'タクシー' }
+    ]
+  },
+  {
+    levelId: 'add_carry',
+    shortLabel: 'レベル2',
+    title: '🔵 レベル2：くりあがり たしざん（のりもの）',
+    themeIcon: '🚄',
+    themeName: 'のりもの・そら シール',
+    color: '#EDF9FF',
+    stickers: [
+      { id: 'l2_1', icon: '🚄', name: 'しんかんせん' },
+      { id: 'l2_2', icon: '✈️', name: 'ひこうき' },
+      { id: 'l2_3', icon: '🚁', name: 'ヘリコプター' },
+      { id: 'l2_4', icon: '⛵', name: 'ヨット' },
+      { id: 'l2_5', icon: '🚀', name: 'ロケット' }
+    ]
+  },
+  {
+    levelId: 'sub_easy',
+    shortLabel: 'レベル3',
+    title: '🟠 レベル3：はじめての ひきざん（むし・はな）',
+    themeIcon: '🦋',
+    themeName: 'むし・はな シール',
+    color: '#FFF4EA',
+    stickers: [
+      { id: 'l3_1', icon: '🦋', name: 'ちょうちょ' },
+      { id: 'l3_2', icon: '🐞', name: 'てんとうむし' },
+      { id: 'l3_3', icon: '🐝', name: 'みつばち' },
+      { id: 'l3_4', icon: '🌻', name: 'ひまわり' },
+      { id: 'l3_5', icon: '🌈', name: 'にじ' }
+    ]
+  },
+  {
+    levelId: 'sub_borrow',
+    shortLabel: 'レベル4',
+    title: '🩷 レベル4：くりさがり ひきざん（きょうりゅう）',
+    themeIcon: '🦖',
+    themeName: 'きょうりゅう シール',
+    color: '#FFF0F5',
+    stickers: [
+      { id: 'l4_1', icon: '🦖', name: 'ティラノ' },
+      { id: 'l4_2', icon: '🦕', name: 'ブラキオ' },
+      { id: 'l4_3', icon: '🥚', name: 'たまご' },
+      { id: 'l4_4', icon: '🌋', name: 'かざん' },
+      { id: 'l4_5', icon: '🦴', name: 'かせき' }
+    ]
+  },
+  {
+    levelId: 'mix_easy',
+    shortLabel: 'レベル5',
+    title: '🟣 レベル5：やさしい ミックス（うちゅう）',
+    themeIcon: '🪐',
+    themeName: 'うちゅう シール',
+    color: '#F5F0FF',
+    stickers: [
+      { id: 'l5_1', icon: '🌙', name: 'おつきさま' },
+      { id: 'l5_2', icon: '🪐', name: 'どせい' },
+      { id: 'l5_3', icon: '☄️', name: 'ながれぼし' },
+      { id: 'l5_4', icon: '🛸', name: 'ユーフォー' },
+      { id: 'l5_5', icon: '🌟', name: 'いちばんぼし' }
+    ]
+  },
+  {
+    levelId: 'mix_all',
+    shortLabel: 'レベル6',
+    title: '🟡 レベル6：スーパー ミックス（でんせつレア）',
+    themeIcon: '👑',
+    themeName: 'でんせつ レア シール',
+    color: '#FFF9E3',
+    isRare: true,
+    stickers: [
+      { id: 'l6_1', icon: '🦄', name: 'ユニコーン' },
+      { id: 'l6_2', icon: '🐉', name: 'ドラゴン' },
+      { id: 'l6_3', icon: '👑', name: 'おうかん' },
+      { id: 'l6_4', icon: '💎', name: 'ほうせき' },
+      { id: 'l6_5', icon: '🏆', name: 'トロフィー' }
+    ]
+  }
+];
+
+const TOTAL_STICKERS_COUNT = LEVEL_SERIES.reduce((sum, s) => sum + s.stickers.length, 0);
+
+const HINT_FRUITS = [
+  ['🍎', '🍊'],
+  ['🍓', '🍌'],
+  ['🍇', '🍑'],
+  ['⭐', '🌙'],
+  ['🐥', '🐸'],
+  ['🚗', '🚌']
+];
+
+const ENCOURAGE_MSGS = [
+  'おしい！もういっかい やってみよう！',
+  'いいチャレンジ！ゆっくり かぞえてみよう！',
+  'だいじょうぶ！つぎは きっと できるよ！',
+  'あとすこし！もういちど かんがえてみよう！'
+];
+
+const HOME_CHATS = [
+  'きょうも いっしょに さんすう あそぼう！',
+  'レベルごとに ちがう シールが もらえるよ！',
+  '1ぱつ せいかい を つづけると キラキラ しんか するよ！',
+  'まちがえても だいじょうぶだよ！',
+  'ぜんもん 1ぱつせいかい で たからばこ 2こ ゲット！'
+];
+
+// ==================== MULTI-PROFILE STATE (5yo & 3yo) ====================
+function createDefaultProfile(ageKey) {
+  const is3yo = ageKey === '3yo';
+  return {
+    sound: true,
+    voice: true,
+    partner: is3yo ? 'rabbit' : 'bear',
+    effectStyle: is3yo ? 'cute' : 'cool',
+    questionCount: 5,
+    inputMode: 'choice',
+    maxDelta: is3yo ? 5 : 9,
+    hintMode: is3yo ? 'always' : 'auto',
+    cherryTenFrame: true,
+    stickers: {},
+    levelClears: {},
+    totalSolved: 0,
+    firstTryCorrect: 0,
+    bestCombo: 0
+  };
+}
+
+let appStore = {
+  activeProfile: '5yo',
+  profiles: {
+    '5yo': createDefaultProfile('5yo'),
+    '3yo': createDefaultProfile('3yo')
+  }
+};
+
+function getState() {
+  return appStore.profiles[appStore.activeProfile];
+}
+
+let session = {
+  levelId: 'add_easy',
+  questions: [],
+  index: 0,
+  results: [],
+  wrongOnCurrent: false,
+  combo: 0,
+  maxSessionCombo: 0,
+  locked: false,
+  keypadValue: '',
+  hintCount: 0,
+  hintTab: 'cherry',
+  fruitPair: ['🍎', '🍊'],
+  cherryStep: 0,
+  boxesTotal: 1,
+  boxesOpened: 0,
+  revealedNames: [],
+  stickerFilter: 'all',
+  currentSpokenPrompt: '',
+  showExtraCourses: false
+};
+
+// Active timers registry (prevents ghost callbacks after navigation!)
+let activeTimers = {
+  nextQuestion: null,
+  cherryStep: null,
+  cutin: null,
+  fx: []
+};
+
+function clearAllGameplayTimers() {
+  if (activeTimers.nextQuestion) {
+    clearTimeout(activeTimers.nextQuestion);
+    activeTimers.nextQuestion = null;
+  }
+  if (activeTimers.cherryStep) {
+    clearTimeout(activeTimers.cherryStep);
+    activeTimers.cherryStep = null;
+  }
+  if (activeTimers.cutin) {
+    clearTimeout(activeTimers.cutin);
+    activeTimers.cutin = null;
+  }
+  activeTimers.fx.forEach(t => clearTimeout(t));
+  activeTimers.fx = [];
+  const cutin = document.getElementById('combo-cutin');
+  if (cutin) cutin.classList.remove('show');
+}
+
+// ==================== SAFE STORAGE (+ LEGACY MIGRATION) ====================
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      appStore.activeProfile = parsed.activeProfile === '3yo' ? '3yo' : '5yo';
+      appStore.profiles['5yo'] = { ...createDefaultProfile('5yo'), ...(parsed.profiles && parsed.profiles['5yo'] ? parsed.profiles['5yo'] : {}) };
+      appStore.profiles['3yo'] = { ...createDefaultProfile('3yo'), ...(parsed.profiles && parsed.profiles['3yo'] ? parsed.profiles['3yo'] : {}) };
+      return;
+    }
+    const v3Raw = localStorage.getItem(LEGACY_V3_KEY);
+    if (v3Raw) {
+      const old = JSON.parse(v3Raw);
+      appStore.profiles['5yo'] = { ...createDefaultProfile('5yo'), ...old, voice: true };
+      saveState();
+      return;
+    }
+    const v1Raw = localStorage.getItem(LEGACY_V1_KEY);
+    if (v1Raw) {
+      const old = JSON.parse(v1Raw);
+      appStore.profiles['5yo'] = {
+        ...createDefaultProfile('5yo'),
+        sound: old.sound ?? true,
+        partner: old.partner ?? 'bear',
+        questionCount: old.questionCount ?? 5,
+        inputMode: old.inputMode ?? 'choice',
+        maxDelta: old.maxDelta ?? 9,
+        hintMode: old.hintMode ?? 'auto',
+        cherryTenFrame: old.cherryTenFrame ?? true,
+        totalSolved: old.totalSolved ?? 0,
+        firstTryCorrect: old.firstTryCorrect ?? 0,
+        levelClears: old.levelClears ?? {}
+      };
+      saveState();
+    }
+  } catch (e) {}
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appStore));
+  } catch (e) {}
+}
+
+// ==================== WEB SPEECH API (VOICE READ-ALOUD) ====================
+let jaVoice = null;
+
+function initVoices() {
+  try {
+    if (!('speechSynthesis' in window)) return;
+    const voices = window.speechSynthesis.getVoices();
+    if (voices && voices.length > 0) {
+      jaVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('ja') && /kyoko|o-ren|haruka|nanami|google/i.test(v.name))
+        || voices.find(v => v.lang && v.lang.toLowerCase().startsWith('ja'))
+        || null;
+    }
+  } catch (e) {}
+}
+
+if ('speechSynthesis' in window) {
+  initVoices();
+  window.speechSynthesis.onvoiceschanged = initVoices;
+}
+
+function stopSpeech() {
+  try {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+  } catch (e) {}
+}
+
+function speakText(text, rate = 0.96, pitch = 1.12) {
+  if (!getState().voice || !text) return;
+  try {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const cleaned = String(text)
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}★☆♪👑✨🔥⚡🎀💗🌸🌈🍒💡🎯🟢🔵🟠🩷🟣🟡🐣🎒]/gu, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!cleaned) return;
+    const utter = new SpeechSynthesisUtterance(cleaned);
+    utter.lang = 'ja-JP';
+    if (jaVoice) utter.voice = jaVoice;
+    utter.rate = rate;
+    utter.pitch = pitch;
+    utter.volume = 0.95;
+    window.speechSynthesis.speak(utter);
+  } catch (e) {}
+}
+
+function replayCurrentPrompt() {
+  ensureAudio();
+  playPopSound(4);
+  const av = document.getElementById('play-avatar');
+  av.classList.remove('jump', 'super-jump', 'wiggle');
+  void av.offsetWidth;
+  av.classList.add('jump');
+  if (session.currentSpokenPrompt) {
+    speakText(session.currentSpokenPrompt);
+  }
+}
+
+function speakHomeSpeech() {
+  ensureAudio();
+  playPopSound(3);
+  const txt = document.getElementById('home-speech').textContent;
+  speakText(txt);
+}
+
+// ==================== WEB AUDIO API (COMBO-ESCALATING SFX) ====================
+let audioCtx = null;
+
+function ensureAudio() {
+  if (!getState().sound) return null;
+  try {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+    return audioCtx;
+  } catch (e) {
+    return null;
+  }
+}
+
+function playTone(freq, duration, type = 'sine', startOffset = 0, gainVal = 0.16) {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const now = ctx.currentTime + startOffset;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + duration + 0.02);
+}
+
+function playPopSound(pitchIndex = 0) {
+  const scale = [523.25, 587.33, 659.25, 698.46, 783.99, 880.0, 987.77, 1046.5];
+  playTone(scale[pitchIndex % scale.length], 0.12, 'triangle', 0, 0.15);
+}
+
+function playStepSound() {
+  playTone(659.25, 0.11, 'triangle', 0.0, 0.16);
+  playTone(880.00, 0.16, 'triangle', 0.08, 0.18);
+}
+
+function playTreasureOpenSound() {
+  // Sparkling arpeggio distinct from clear fanfare so they never clash
+  const notes = [659.25, 783.99, 987.77, 1318.51, 1567.98];
+  notes.forEach((f, idx) => {
+    playTone(f, 0.18, 'sine', idx * 0.055, 0.17);
+  });
+}
+
+function playComboCorrectSound(combo) {
+  const semiShift = Math.min(Math.max(0, combo - 1), 7);
+  const mult = Math.pow(2, semiShift / 12);
+  const isCute = getState().effectStyle === 'cute';
+  const wave = isCute ? 'sine' : 'triangle';
+
+  if (combo <= 0) {
+    playTone(523.25, 0.14, 'triangle', 0.0, 0.16);
+    playTone(659.25, 0.16, 'triangle', 0.09, 0.16);
+    playTone(783.99, 0.24, 'sine', 0.18, 0.18);
+    return;
+  }
+
+  if (combo === 1) {
+    playTone(523.25, 0.12, wave, 0.00, 0.17);
+    playTone(659.25, 0.13, wave, 0.07, 0.17);
+    playTone(783.99, 0.15, wave, 0.14, 0.19);
+    playTone(1046.5, 0.28, 'sine', 0.21, 0.19);
+  } else if (combo === 2) {
+    playTone(523.25 * mult, 0.11, wave, 0.00, 0.17);
+    playTone(659.25 * mult, 0.11, wave, 0.06, 0.18);
+    playTone(783.99 * mult, 0.13, wave, 0.12, 0.19);
+    playTone(1046.5 * mult, 0.30, 'sine', 0.18, 0.20);
+    playTone(1567.98, 0.18, 'sine', 0.25, 0.10);
+  } else if (combo === 3) {
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    notes.forEach((f, idx) => playTone(f * mult, 0.16, wave, idx * 0.055, 0.17));
+    playTone(1567.98 * mult, 0.32, 'sine', 0.30, 0.15);
+  } else if (combo === 4) {
+    const notes = [587.33, 739.99, 880.0, 1174.66, 1479.98, 1760.0];
+    notes.forEach((f, idx) => playTone(f, 0.15, wave, idx * 0.05, 0.16));
+    playTone(880.0, 0.35, 'triangle', 0.28, 0.13);
+    playTone(1760.0, 0.38, 'sine', 0.30, 0.16);
+  } else {
+    const melody = [
+      [523.25, 0.00, 0.10],
+      [659.25, 0.07, 0.10],
+      [783.99, 0.14, 0.10],
+      [1046.5, 0.21, 0.16],
+      [1318.5, 0.32, 0.12],
+      [1567.98, 0.42, 0.36]
+    ];
+    melody.forEach(([f, t, d]) => {
+      playTone(f, d, wave, t, 0.17);
+      playTone(f * 1.5, d * 0.8, 'sine', t + 0.02, 0.07);
+    });
+  }
+}
+
+function playSoftWrongSound() {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(340, now);
+  osc.frequency.exponentialRampToValueAtTime(240, now + 0.14);
+  osc.frequency.exponentialRampToValueAtTime(300, now + 0.26);
+  gain.gain.setValueAtTime(0.15, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.3);
+}
+
+function playFanfare() {
+  const notes = [
+    [523.25, 0.00, 0.13],
+    [659.25, 0.11, 0.13],
+    [783.99, 0.22, 0.13],
+    [1046.5, 0.34, 0.26],
+    [880.00, 0.56, 0.14],
+    [1046.5, 0.68, 0.42]
+  ];
+  notes.forEach(([f, t, d]) => playTone(f, d, 'triangle', t, 0.18));
+}
+
+// ==================== RICH PARTICLE & FIREWORKS ENGINE ====================
+const fxCanvas = document.getElementById('fx-canvas');
+const fxCtx = fxCanvas.getContext('2d');
+let particles = [];
+let fxAnimating = false;
+
+function resizeFx() {
+  fxCanvas.width = window.innerWidth;
+  fxCanvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeFx);
+resizeFx();
+
+function spawnConfettiRain(count, palette, shapes) {
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      x: Math.random() * fxCanvas.width,
+      y: -15 - Math.random() * 90,
+      vx: (Math.random() - 0.5) * 4.5,
+      vy: 2.8 + Math.random() * 4.8,
+      gravity: 0.075,
+      drag: 0.995,
+      size: 7 + Math.random() * 9,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.24,
+      color: palette[Math.floor(Math.random() * palette.length)],
+      shape: shapes[Math.floor(Math.random() * shapes.length)],
+      life: 1,
+      decay: 0.004 + Math.random() * 0.004
+    });
+  }
+  startFxLoop();
+}
+
+function spawnFireworkBurst(cx, cy, count, palette, shapes) {
+  for (let i = 0; i < count; i++) {
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+    const speed = 3.2 + Math.random() * 7.2;
+    particles.push({
+      x: cx,
+      y: cy,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 1.2,
+      gravity: 0.11,
+      drag: 0.97,
+      size: 8 + Math.random() * 9,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.3,
+      color: palette[Math.floor(Math.random() * palette.length)],
+      shape: shapes[Math.floor(Math.random() * shapes.length)],
+      life: 1,
+      decay: 0.012 + Math.random() * 0.01
+    });
+  }
+  startFxLoop();
+}
+
+function triggerComboParticles(combo) {
+  const isCute = getState().effectStyle === 'cute';
+  const coolColors = ['#FF595E', '#FF924C', '#FFCA3A', '#4CC9F0', '#4361EE', '#7209B7'];
+  const cuteColors = ['#FF7597', '#FFB5E8', '#FFE66D', '#A0E7E5', '#C77DFF', '#FF9EBB'];
+  const rainbow = ['#FF3B30', '#FF9500', '#FFCC00', '#34C759', '#00C7BE', '#007AFF', '#AF52DE', '#FF2D55'];
+
+  const palette = combo >= 5 ? rainbow : (isCute ? cuteColors : coolColors);
+  const w = fxCanvas.width;
+  const h = fxCanvas.height;
+
+  if (combo <= 1) {
+    spawnConfettiRain(36, palette, isCute ? ['rect', 'heart'] : ['rect', 'star']);
+  } else if (combo === 2) {
+    spawnConfettiRain(52, palette, isCute ? ['heart', 'star', 'rect'] : ['star', 'bolt', 'rect']);
+    spawnFireworkBurst(w * 0.5, h * 0.32, 22, palette, isCute ? ['heart', 'star'] : ['star', 'bolt']);
+  } else if (combo === 3) {
+    spawnConfettiRain(68, palette, isCute ? ['heart', 'star', 'sparkle'] : ['star', 'bolt', 'sparkle']);
+    spawnFireworkBurst(w * 0.26, h * 0.30, 26, palette, isCute ? ['heart', 'sparkle'] : ['star', 'bolt']);
+    spawnFireworkBurst(w * 0.74, h * 0.30, 26, palette, isCute ? ['star', 'heart'] : ['bolt', 'sparkle']);
+  } else if (combo === 4) {
+    spawnConfettiRain(85, palette, isCute ? ['heart', 'star', 'sparkle'] : ['star', 'bolt', 'sparkle']);
+    spawnFireworkBurst(w * 0.22, h * 0.28, 30, palette, isCute ? ['heart', 'sparkle'] : ['bolt', 'star']);
+    spawnFireworkBurst(w * 0.78, h * 0.28, 30, palette, isCute ? ['star', 'heart'] : ['star', 'sparkle']);
+    activeTimers.fx.push(setTimeout(() => {
+      spawnFireworkBurst(w * 0.5, h * 0.22, 34, palette, ['star', 'sparkle', isCute ? 'heart' : 'bolt']);
+    }, 180));
+  } else {
+    spawnConfettiRain(115, rainbow, ['star', 'sparkle', isCute ? 'heart' : 'bolt', 'rect']);
+    spawnFireworkBurst(w * 0.20, h * 0.32, 34, rainbow, ['star', 'sparkle']);
+    spawnFireworkBurst(w * 0.80, h * 0.32, 34, rainbow, [isCute ? 'heart' : 'bolt', 'star']);
+    activeTimers.fx.push(setTimeout(() => {
+      spawnFireworkBurst(w * 0.50, h * 0.20, 42, rainbow, ['star', 'sparkle', isCute ? 'heart' : 'bolt']);
+    }, 160));
+    activeTimers.fx.push(setTimeout(() => {
+      spawnFireworkBurst(w * 0.35, h * 0.26, 28, rainbow, ['sparkle', isCute ? 'heart' : 'star']);
+      spawnFireworkBurst(w * 0.65, h * 0.26, 28, rainbow, ['sparkle', isCute ? 'heart' : 'bolt']);
+    }, 340));
+  }
+}
+
+function drawStar(ctx, r) {
+  ctx.beginPath();
+  for (let i = 0; i < 5; i++) {
+    const a1 = (i * 2 * Math.PI) / 5 - Math.PI / 2;
+    const a2 = a1 + Math.PI / 5;
+    if (i === 0) ctx.moveTo(Math.cos(a1) * r, Math.sin(a1) * r);
+    else ctx.lineTo(Math.cos(a1) * r, Math.sin(a1) * r);
+    ctx.lineTo(Math.cos(a2) * (r * 0.45), Math.sin(a2) * (r * 0.45));
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawHeart(ctx, r) {
+  ctx.beginPath();
+  ctx.moveTo(0, r * 0.35);
+  ctx.bezierCurveTo(-r, -r * 0.3, -r * 0.6, -r, 0, -r * 0.35);
+  ctx.bezierCurveTo(r * 0.6, -r, r, -r * 0.3, 0, r * 0.35);
+  ctx.fill();
+}
+
+function drawSparkle(ctx, r) {
+  ctx.beginPath();
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2;
+    const aMid = a + Math.PI / 4;
+    if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    ctx.lineTo(Math.cos(aMid) * (r * 0.28), Math.sin(aMid) * (r * 0.28));
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawBolt(ctx, r) {
+  ctx.beginPath();
+  ctx.moveTo(r * 0.15, -r);
+  ctx.lineTo(-r * 0.55, r * 0.05);
+  ctx.lineTo(0, r * 0.05);
+  ctx.lineTo(-r * 0.2, r);
+  ctx.lineTo(r * 0.58, -r * 0.1);
+  ctx.lineTo(0.05 * r, -r * 0.1);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function startFxLoop() {
+  if (!fxAnimating) {
+    fxAnimating = true;
+    requestAnimationFrame(tickFx);
+  }
+}
+
+function tickFx() {
+  fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+  particles = particles.filter(p => p.y < fxCanvas.height + 40 && p.life > 0);
+  for (const p of particles) {
+    p.vx *= p.drag;
+    p.vy = p.vy * p.drag + p.gravity;
+    p.x += p.vx;
+    p.y += p.vy;
+    p.rot += p.vrot;
+    p.life -= p.decay;
+
+    fxCtx.save();
+    fxCtx.globalAlpha = Math.max(0, Math.min(1, p.life * 1.3));
+    fxCtx.translate(p.x, p.y);
+    fxCtx.rotate(p.rot);
+    fxCtx.fillStyle = p.color;
+
+    if (p.shape === 'star') drawStar(fxCtx, p.size * 0.72);
+    else if (p.shape === 'heart') drawHeart(fxCtx, p.size * 0.78);
+    else if (p.shape === 'sparkle') drawSparkle(fxCtx, p.size * 0.78);
+    else if (p.shape === 'bolt') drawBolt(fxCtx, p.size * 0.76);
+    else fxCtx.fillRect(-p.size / 2, -p.size * 0.35, p.size, p.size * 0.7);
+
+    fxCtx.restore();
+  }
+  if (particles.length > 0) {
+    requestAnimationFrame(tickFx);
+  } else {
+    fxAnimating = false;
+  }
+}
+
+// ==================== COMBO VISUALS & CUT-IN ====================
+function getComboCopy(combo) {
+  const isCute = getState().effectStyle === 'cute';
+  if (isCute) {
+    if (combo === 1) return { num: '🌸 1れんぞく！', sub: 'すてき！ いいスタート♪', coach: 'すてき！1ぱつ せいかい♪', speak: 'せいかい！すてきだね！' };
+    if (combo === 2) return { num: '💗 2れんぞく！', sub: 'かわいい！ キラキラしてきたよ！', coach: '2れんぞく！とっても じょうず💗', speak: '2れんぞく！とってもじょうず！' };
+    if (combo === 3) return { num: '✨ 3れんぞく！ ✨', sub: 'キラキラ パワー アップ！', coach: '3れんぞく！キラキラ かがやいてるよ✨', speak: '3れんぞく！キラキラすごいね！' };
+    if (combo === 4) return { num: '🎀 4れんぞく！ 🎀', sub: 'ゆめかわ スーパー モード！', coach: '4れんぞく！ゆめかわ マジックだよ🎀', speak: '4れんぞく！ゆめかわマジック！' };
+    return {
+      num: `🌈👑 ${combo}れんぞく フィーバー！ 👑🌈`,
+      sub: 'プリンセス レベル！ さいこうの かがやき！',
+      coach: `🌈 ${combo}れんぞく！ プリンセス フィーバーだぁ！ 👑`,
+      speak: `${combo}れんぞく！さいこうのフィーバーだよ！`
+    };
+  } else {
+    if (combo === 1) return { num: '⭐ 1れんぞく！', sub: 'ナイス！ 1ぱつ せいかい！', coach: 'ナイス！ばっちり 1ぱつ せいかい！', speak: 'せいかい！ナイス！' };
+    if (combo === 2) return { num: '⚡ 2れんぞく！ ⚡', sub: 'かっこいい！ エンジン ぜんかい！', coach: '2れんぞく！いいぞ そのちょうし⚡', speak: '2れんぞく！かっこいいぞ！' };
+    if (combo === 3) return { num: '🔥 3れんぞく！ 🔥', sub: 'すごい パワー だ！ とまらない！', coach: '3れんぞく！もえてきたぞ🔥', speak: '3れんぞく！すごいパワーだ！' };
+    if (combo === 4) return { num: '💥 4れんぞく！ 💥', sub: 'スーパー ヒーロー モード！', coach: '4れんぞく！スーパー パワー さくれつ💥', speak: '4れんぞく！スーパーヒーローだ！' };
+    return {
+      num: `⚡👑 ${combo}れんぞく レジェンド！ 👑⚡`,
+      sub: 'でんせつの さんすう ヒーロー だ！！',
+      coach: `⚡ ${combo}れんぞく！ でんせつの レジェンド フィーバー！ 👑`,
+      speak: `${combo}れんぞく！でんせつのさんすうヒーローだ！`
+    };
+  }
+}
+
+function showComboCutin(combo) {
+  if (combo < 1) return;
+  const el = document.getElementById('combo-cutin');
+  const numEl = document.getElementById('ci-num');
+  const subEl = document.getElementById('ci-sub');
+
+  const tier = Math.min(5, combo);
+  const style = getState().effectStyle === 'cute' ? 'cute' : 'cool';
+  const copy = getComboCopy(combo);
+
+  numEl.textContent = copy.num;
+  subEl.textContent = copy.sub;
+
+  el.className = `combo-cutin tier-${tier}-${style}`;
+  void el.offsetWidth;
+  el.classList.add('show');
+
+  if (activeTimers.cutin) clearTimeout(activeTimers.cutin);
+  activeTimers.cutin = setTimeout(() => {
+    el.classList.remove('show');
+    activeTimers.cutin = null;
+  }, 1050);
+}
+
+function applyComboStageAtmosphere(combo) {
+  const stage = document.getElementById('stage-card');
+  const wrap = document.getElementById('coach-avatar-wrap');
+  const badge = document.getElementById('combo-badge');
+
+  stage.classList.remove('stage-combo-2', 'stage-combo-3', 'stage-combo-4', 'stage-combo-5');
+  wrap.classList.remove('aura-2', 'aura-3', 'aura-4', 'aura-5', 'has-crown');
+  document.body.classList.remove('fever-cool', 'fever-cute');
+
+  const tier = Math.min(5, combo);
+  if (tier >= 2) {
+    stage.classList.add(`stage-combo-${tier}`);
+    wrap.classList.add(`aura-${tier}`);
+  }
+  if (tier >= 4) {
+    wrap.classList.add('has-crown');
+  }
+  if (tier >= 5) {
+    document.body.classList.add(getState().effectStyle === 'cute' ? 'fever-cute' : 'fever-cool');
+  }
+
+  badge.className = 'combo-badge';
+  if (combo >= 1) {
+    const isCute = getState().effectStyle === 'cute';
+    const icon = combo >= 5 ? '👑' : (combo >= 4 ? (isCute ? '🎀' : '💥') : (combo >= 3 ? (isCute ? '✨' : '🔥') : (combo === 2 ? (isCute ? '💗' : '⚡') : (isCute ? '🌸' : '⭐'))));
+    badge.textContent = `${icon} ${combo}れんぞく`;
+    badge.classList.add('show', `cb-${tier}`);
+  }
+}
+
+// ==================== QUESTION GENERATOR ====================
+function randInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function isPiyoLevel(levelId) {
+  return levelId === 'piyo_add' || levelId === 'piyo_sub';
+}
+
+function isCherryLevel(levelId) {
+  return levelId === 'cherry_make10' || levelId === 'cherry_add' || levelId === 'cherry_sub';
+}
+
+function getSeriesForLevel(levelId) {
+  return LEVEL_SERIES.find(s => s.levelId === levelId) || LEVEL_SERIES[0];
+}
+
+function makeOneQuestion(levelId) {
+  const maxD = getState().maxDelta;
+  let op = '+';
+  let a = 1, b = 1;
+
+  if (levelId === 'piyo_add') {
+    // 3yo friendly: a >= 1, b >= 1, a + b <= 5 (10 unique pairs)
+    a = randInt(1, 4);
+    b = randInt(1, 5 - a);
+    return { a, b, op: '+', ans: a + b, mode: 'piyo_add', key: `pa_${a}_${b}` };
+  }
+  if (levelId === 'piyo_sub') {
+    // 3yo friendly: a in 2..5, b in 1..a-1, ans >= 1 (10 unique pairs)
+    a = randInt(2, 5);
+    b = randInt(1, a - 1);
+    return { a, b, op: '-', ans: a - b, mode: 'piyo_sub', key: `ps_${a}_${b}` };
+  }
+  if (levelId === 'cherry_make10') {
+    a = randInt(1, 9);
+    b = 10 - a;
+    return { a, b, op: '+', ans: b, mode: 'cherry_make10', key: `m10_${a}` };
+  }
+  if (levelId === 'cherry_add') {
+    const actualMaxB = Math.max(3, maxD);
+    b = randInt(2, actualMaxB);
+    const minA = Math.max(5, 11 - b);
+    a = randInt(Math.min(minA, 9), 9);
+    if (a + b <= 10) { a = 9; b = randInt(2, actualMaxB); }
+    return { a, b, op: '+', ans: a + b, mode: 'cherry_add', key: `ca_${a}_${b}` };
+  }
+  if (levelId === 'cherry_sub') {
+    const actualMaxB = Math.max(3, maxD);
+    b = randInt(2, actualMaxB);
+    const maxA = Math.min(18, 9 + b);
+    a = randInt(11, Math.max(11, maxA));
+    return { a, b, op: '-', ans: a - b, mode: 'cherry_sub', key: `cs_${a}_${b}` };
+  }
+
+  if (levelId === 'mix_easy') {
+    levelId = Math.random() < 0.5 ? 'add_easy' : 'sub_easy';
+  } else if (levelId === 'mix_all') {
+    const pool = ['add_easy', 'add_carry', 'sub_easy', 'sub_borrow'];
+    levelId = pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  if (levelId === 'add_easy') {
+    op = '+';
+    b = randInt(1, Math.min(maxD, 9));
+    a = randInt(1, Math.max(1, 10 - b));
+  } else if (levelId === 'add_carry') {
+    op = '+';
+    const actualMaxB = Math.max(2, maxD);
+    b = randInt(2, actualMaxB);
+    const minA = Math.max(2, 11 - b);
+    a = randInt(minA, 9);
+  } else if (levelId === 'sub_easy') {
+    op = '-';
+    a = randInt(2, 10);
+    const upperB = Math.min(maxD, a);
+    b = randInt(1, upperB);
+    if (a === b && Math.random() < 0.8) {
+      b = Math.max(1, a - randInt(1, Math.min(3, a - 1)));
+    }
+  } else if (levelId === 'sub_borrow') {
+    op = '-';
+    const actualMaxB = Math.max(2, maxD);
+    b = randInt(2, actualMaxB);
+    const maxA = Math.min(18, 9 + b);
+    a = randInt(11, Math.max(11, maxA));
+  }
+
+  const ans = op === '+' ? a + b : a - b;
+  return { a, b, op, ans, mode: 'normal', key: `${a}${op}${b}` };
+}
+
+function generateQuestionSet(levelId, count) {
+  const list = [];
+  let attempts = 0;
+  while (list.length < count && attempts < 260) {
+    attempts++;
+    const q = makeOneQuestion(levelId);
+    const prev = list[list.length - 1];
+    if (prev && prev.key === q.key) continue;
+    if (list.some(item => item.key === q.key) && attempts < 140) continue;
+    list.push(q);
+  }
+  return list;
+}
+
+function generateChoices(ans, minVal = 0, maxVal = 20, count = 4) {
+  const set = new Set([ans]);
+  const offsets = [-2, -1, 1, 2, -3, 3, -4, 4, 5, -5];
+  for (let i = offsets.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [offsets[i], offsets[j]] = [offsets[j], offsets[i]];
+  }
+  for (const off of offsets) {
+    if (set.size >= count) break;
+    const cand = ans + off;
+    if (cand >= minVal && cand <= maxVal) set.add(cand);
+  }
+  let guard = 0;
+  while (set.size < count && guard < 50) {
+    guard++;
+    set.add(randInt(minVal, maxVal));
+  }
+  const arr = Array.from(set);
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// ==================== UI HELPERS ====================
+function getPartnerEmoji() {
+  const found = PARTNERS.find(p => p.id === getState().partner);
+  return found ? found.emoji : '🐻';
+}
+
+function getProfileLabel() {
+  return appStore.activeProfile === '3yo' ? '3さい' : '5さい';
+}
+
+function countOwnedAllStickers() {
+  const st = getState();
+  let count = 0;
+  LEVEL_SERIES.forEach(series => {
+    series.stickers.forEach(s => {
+      if ((st.stickers[s.id] || 0) > 0) count++;
+    });
+  });
+  return count;
+}
+
+function countOwnedInSeries(series) {
+  const st = getState();
+  return series.stickers.filter(s => (st.stickers[s.id] || 0) > 0).length;
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.body.classList.toggle('in-play', id === 'screen-play');
+  if (id !== 'screen-play') {
+    document.body.classList.remove('fever-cool', 'fever-cute');
+  }
+}
+
+function updateSoundVoiceButtons() {
+  const st = getState();
+  document.getElementById('btn-sound').textContent = st.sound ? '🔊 おと ON' : '🔇 おと OFF';
+  document.getElementById('btn-voice').textContent = st.voice ? '🗣️ こえ ON' : '🔇 こえ OFF';
+  document.getElementById('btn-play-sound').textContent = st.sound ? '🔊' : '🔇';
+  document.getElementById('btn-play-voice').textContent = st.voice ? '🗣️' : '🔕';
+}
+
+function updateHomeUI() {
+  const st = getState();
+  const is3yo = appStore.activeProfile === '3yo';
+
+  document.getElementById('home-avatar').textContent = getPartnerEmoji();
+  document.getElementById('play-avatar').textContent = getPartnerEmoji();
+  updateSoundVoiceButtons();
+
+  document.getElementById('home-sticker-count').textContent = countOwnedAllStickers();
+  document.getElementById('home-sticker-total').textContent = TOTAL_STICKERS_COUNT;
+  document.getElementById('home-best-combo').textContent = st.bestCombo;
+
+  document.getElementById('prof-5yo').className = 'profile-chip' + (!is3yo ? ' active-5yo' : '');
+  document.getElementById('prof-3yo').className = 'profile-chip' + (is3yo ? ' active-3yo' : '');
+
+  const heroCard = document.querySelector('.hero-card');
+  if (heroCard) {
+    heroCard.classList.toggle('mode-3yo', is3yo);
+    heroCard.classList.toggle('mode-5yo', !is3yo);
+  }
+
+  const hintLabelMap = { always: 'いつもON', auto: 'まちがえたら', manual: 'ボタンで' };
+  const statusPill = document.getElementById('profile-status-pill');
+  if (statusPill) {
+    statusPill.textContent = `📋 ${st.maxDelta === 5 ? '1〜5まで' : '1〜9まで'}・ヒント：${hintLabelMap[st.hintMode] || '自動'}・${st.questionCount}もん`;
+  }
+
+  applyHomeModeLayout(is3yo);
+
+  document.getElementById('chip-choice').classList.toggle('selected', st.inputMode === 'choice');
+  document.getElementById('chip-keypad').classList.toggle('selected', st.inputMode === 'keypad');
+
+  const coolBtn = document.getElementById('style-cool');
+  const cuteBtn = document.getElementById('style-cute');
+  coolBtn.className = 'style-chip' + (st.effectStyle === 'cool' ? ' active-cool' : '');
+  cuteBtn.className = 'style-chip' + (st.effectStyle === 'cute' ? ' active-cute' : '');
+
+  LEVEL_SERIES.forEach(series => {
+    const owned = countOwnedInSeries(series);
+    const total = series.stickers.length;
+    const pill = document.getElementById('sp-' + series.levelId);
+    if (pill) {
+      const done = owned >= total;
+      pill.textContent = done ? `👑 ${owned}/${total}` : `${series.themeIcon} ${owned}/${total}`;
+      pill.classList.toggle('complete', done);
+    }
+  });
+}
+
+function applyHomeModeLayout(is3yo) {
+  const secPiyo = document.getElementById('section-piyo');
+  const secCherry = document.getElementById('section-cherry');
+  const regHeader = document.getElementById('regular-section-header');
+  const regTitle = document.getElementById('regular-section-title');
+  const regGrid = document.getElementById('regular-level-grid');
+  const toggleWrap = document.getElementById('extra-courses-toggle-wrap');
+  const toggleBtn = document.getElementById('btn-toggle-extra-courses');
+  const hardCards = document.querySelectorAll('.hard-for-3yo');
+
+  if (is3yo) {
+    // 3yo mode: Piyo + Easy regular levels (Lv1, 3, 5) on top; Cherry & Lv2/4/6 collapsed
+    secPiyo.style.order = 1;
+    regHeader.style.order = 2;
+    regGrid.style.order = 3;
+    toggleWrap.style.order = 4;
+    secCherry.style.order = 5;
+
+    secPiyo.classList.remove('collapsed-hidden');
+    regTitle.textContent = '🌱 3さいでも できる レベル（えの ヒントつき！）';
+
+    toggleWrap.classList.add('show');
+    const expanded = session.showExtraCourses;
+    secCherry.classList.toggle('collapsed-hidden', !expanded);
+    hardCards.forEach(c => c.classList.toggle('collapsed-hidden', !expanded));
+    toggleBtn.textContent = expanded
+      ? '▲ むずかしい コース（さくらんぼ・くりあがり）を かくす'
+      : '🔓 もっと むずかしい コース（さくらんぼ・くりあがり）も みる ▼';
+  } else {
+    // 5yo mode: Cherry Dojo + Regular Lv1-6 on top; Piyo course tucked behind toggle at bottom
+    secCherry.style.order = 1;
+    regHeader.style.order = 2;
+    regGrid.style.order = 3;
+    toggleWrap.style.order = 4;
+    secPiyo.style.order = 5;
+
+    secCherry.classList.remove('collapsed-hidden');
+    hardCards.forEach(c => c.classList.remove('collapsed-hidden'));
+    regTitle.textContent = '🎯 ふつうの レベルで チャレンジ！';
+
+    toggleWrap.classList.add('show');
+    const expanded = session.showExtraCourses;
+    secPiyo.classList.toggle('collapsed-hidden', !expanded);
+    toggleBtn.textContent = expanded
+      ? '▲ 🐣 3さい向け ぴよぴよ コースを かくす'
+      : '🐣 3さい向け ぴよぴよ コース（5まで）も みる ▼';
+  }
+}
+
+function toggleExtraCourses() {
+  ensureAudio();
+  playPopSound(2);
+  session.showExtraCourses = !session.showExtraCourses;
+  applyHomeModeLayout(appStore.activeProfile === '3yo');
+}
+
+function switchProfile(ageKey) {
+  ensureAudio();
+  playPopSound(ageKey === '3yo' ? 5 : 4);
+  appStore.activeProfile = ageKey;
+  session.showExtraCourses = false;
+  saveState();
+  updateHomeUI();
+  const msg = ageKey === '3yo'
+    ? '🐣 3さい モード に したよ！ ぴよぴよ コース と やさしい レベル が でたよ！'
+    : '🎒 5さい モード に したよ！ さくらんぼ どうじょう と レベル1〜6 に チャレンジ！';
+  document.getElementById('home-speech').textContent = msg;
+  speakText(msg);
+}
+
+function setEffectStyle(style) {
+  ensureAudio();
+  playPopSound(style === 'cool' ? 5 : 6);
+  getState().effectStyle = style;
+  saveState();
+  updateHomeUI();
+  const msg = style === 'cool'
+    ? '⚡ かっこいい えんしゅつ に したよ！ ヒーロー めざそう！'
+    : '🎀 かわいい えんしゅつ に したよ！ キラキラ めざそう♪';
+  document.getElementById('home-speech').textContent = msg;
+  speakText(msg);
+}
+
+function petPartner() {
+  ensureAudio();
+  playPopSound(randInt(0, 6));
+  const av = document.getElementById('home-avatar');
+  av.style.transform = 'scale(1.18) rotate(-8deg)';
+  setTimeout(() => { av.style.transform = ''; }, 200);
+  const msg = HOME_CHATS[Math.floor(Math.random() * HOME_CHATS.length)];
+  document.getElementById('home-speech').textContent = msg;
+  speakText(msg);
+}
+
+function toggleSound() {
+  const st = getState();
+  st.sound = !st.sound;
+  saveState();
+  updateSoundVoiceButtons();
+  if (st.sound) playPopSound(4);
+}
+
+function toggleVoice() {
+  const st = getState();
+  st.voice = !st.voice;
+  saveState();
+  updateSoundVoiceButtons();
+  if (!st.voice) {
+    stopSpeech();
+  } else {
+    playPopSound(5);
+    speakText('よみあげを オン に したよ！');
+  }
+}
+
+function quickSetInput(mode) {
+  ensureAudio();
+  playPopSound(2);
+  getState().inputMode = mode;
+  saveState();
+  updateHomeUI();
+}
+
+function requestGoHomeFromPlay() {
+  ensureAudio();
+  playPopSound(0);
+  if (session.index > 0 && !session.locked) {
+    document.getElementById('modal-leave').classList.add('open');
+  } else {
+    goHome();
+  }
+}
+
+function closeLeaveModal() {
+  document.getElementById('modal-leave').classList.remove('open');
+}
+
+function closeLeaveIfBackdrop(e) {
+  if (e.target.id === 'modal-leave') closeLeaveModal();
+}
+
+function confirmGoHome() {
+  closeLeaveModal();
+  goHome();
+}
+
+function goHome() {
+  clearAllGameplayTimers();
+  stopSpeech();
+  ensureAudio();
+  playPopSound(0);
+  updateHomeUI();
+  showScreen('screen-home');
+}
+
+// ==================== GAME FLOW ====================
+function startLevel(levelId) {
+  clearAllGameplayTimers();
+  stopSpeech();
+  ensureAudio();
+  playPopSound(4);
+  session.levelId = levelId;
+  session.questions = generateQuestionSet(levelId, getState().questionCount);
+  session.index = 0;
+  session.results = [];
+  session.combo = 0;
+  session.maxSessionCombo = 0;
+  session.locked = false;
+
+  showScreen('screen-play');
+  updateSoundVoiceButtons();
+  applyComboStageAtmosphere(0);
+  renderProgressDots();
+  loadCurrentQuestion();
+}
+
+function retryCurrentLevel() {
+  startLevel(session.levelId);
+}
+
+function renderProgressDots() {
+  const wrap = document.getElementById('progress-dots');
+  wrap.innerHTML = '';
+  for (let i = 0; i < session.questions.length; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'p-dot';
+    if (i < session.results.length) {
+      if (session.results[i] === 'gold') {
+        dot.classList.add('done-gold');
+        dot.textContent = '★';
+      } else {
+        dot.classList.add('done-smile');
+        dot.textContent = '♪';
+      }
+    } else if (i === session.index) {
+      dot.classList.add('current');
+      dot.textContent = i + 1;
+    } else {
+      dot.textContent = i + 1;
+    }
+    wrap.appendChild(dot);
+  }
+}
+
+function setCoach(text, mood = 'normal', superAnim = false) {
+  const msg = document.getElementById('coach-msg');
+  const av = document.getElementById('play-avatar');
+  msg.textContent = text;
+  msg.className = 'coach-msg' + (mood === 'good' ? ' good' : mood === 'try' ? ' try' : mood === 'cherry' ? ' cherry' : mood === 'piyo' ? ' piyo' : mood === 'fever' ? ' fever' : '');
+  av.classList.remove('jump', 'super-jump', 'wiggle');
+  void av.offsetWidth;
+  if (mood === 'good' || mood === 'fever') {
+    av.classList.add(superAnim ? 'super-jump' : 'jump');
+  } else if (mood === 'try') {
+    av.classList.add('wiggle');
+  }
+}
+
+function getHintToggleClosedLabel(q) {
+  const canCherryHint = (q.op === '+' && q.a + q.b > 10) || (q.op === '-' && q.a > 10 && q.a - q.b < 10);
+  return canCherryHint ? '🍒 さくらんぼ ヒントを みる' : '💡 ヒントを みる';
+}
+
+function loadCurrentQuestion() {
+  const q = session.questions[session.index];
+  const st = getState();
+  session.wrongOnCurrent = false;
+  session.locked = false;
+  session.keypadValue = '';
+  session.hintCount = 0;
+  session.cherryStep = 0;
+  session.fruitPair = HINT_FRUITS[Math.floor(Math.random() * HINT_FRUITS.length)];
+
+  const stageCard = document.getElementById('stage-card');
+  const eqBox = document.getElementById('equation-box');
+  const piyoWrap = document.getElementById('piyo-visual-stage');
+  const cherryWrap = document.getElementById('cherry-stage-wrap');
+  const hintToggle = document.getElementById('btn-hint-toggle');
+  const hintPanel = document.getElementById('hint-panel');
+  const choicesEl = document.getElementById('choices-grid');
+  const keypadEl = document.getElementById('keypad-wrap');
+
+  stageCard.classList.remove('cherry-mode', 'piyo-mode');
+  choicesEl.classList.remove('three-col');
+  applyComboStageAtmosphere(session.combo);
+
+  if (isPiyoLevel(session.levelId)) {
+    stageCard.classList.add('piyo-mode');
+    cherryWrap.classList.remove('active');
+    hintToggle.style.display = 'none';
+    hintPanel.classList.remove('open');
+    keypadEl.classList.remove('active');
+    eqBox.style.display = 'flex';
+    piyoWrap.classList.add('active');
+    choicesEl.style.display = 'grid';
+    choicesEl.classList.add('three-col');
+
+    document.getElementById('eq-a').textContent = q.a;
+    const opEl = document.getElementById('eq-op');
+    opEl.textContent = q.op;
+    opEl.className = 'eq-op' + (q.op === '-' ? ' minus' : '');
+    document.getElementById('eq-b').textContent = q.b;
+    const blank = document.getElementById('eq-blank');
+    blank.textContent = '？';
+    blank.className = 'eq-blank';
+
+    const promptText = q.op === '+'
+      ? `${q.a} と ${q.b} で あわせて いくつかな？`
+      : `${q.a} から ${q.b} とると のこりは いくつかな？`;
+    session.currentSpokenPrompt = promptText;
+    setCoach(promptText, 'piyo');
+    speakText(promptText);
+
+    renderPiyoVisual(q);
+    renderChoices(q.ans, 'piyo', 1, 5, 3, (val, btn) => checkNormalAnswer(val, btn));
+  } else if (isCherryLevel(session.levelId)) {
+    stageCard.classList.add('cherry-mode');
+    eqBox.style.display = 'none';
+    piyoWrap.classList.remove('active');
+    hintToggle.style.display = 'none';
+    hintPanel.classList.remove('open');
+    keypadEl.classList.remove('active');
+    choicesEl.style.display = 'grid';
+    cherryWrap.classList.add('active');
+    renderCherryStep();
+  } else {
+    piyoWrap.classList.remove('active');
+    cherryWrap.classList.remove('active');
+    eqBox.style.display = 'flex';
+    hintToggle.style.display = 'inline-block';
+
+    document.getElementById('eq-a').textContent = q.a;
+    const opEl = document.getElementById('eq-op');
+    opEl.textContent = q.op;
+    opEl.className = 'eq-op' + (q.op === '-' ? ' minus' : '');
+    document.getElementById('eq-b').textContent = q.b;
+
+    const blank = document.getElementById('eq-blank');
+    blank.textContent = '？';
+    blank.className = 'eq-blank';
+
+    const eqSpeak = q.op === '+' ? `${q.a} たす ${q.b} は？` : `${q.a} ひく ${q.b} は？`;
+    session.currentSpokenPrompt = eqSpeak;
+
+    if (session.combo >= 4) {
+      setCoach(st.effectStyle === 'cute' ? '🌈 フィーバーちゅう！ つぎも キラキラ いこう！' : '⚡ フィーバーちゅう！ れんぞく きろく を のばせ！', 'fever');
+    } else {
+      setCoach('こたえは いくつかな？', 'normal');
+    }
+    speakText(eqSpeak);
+
+    const canCherryHint = (q.op === '+' && q.a + q.b > 10) || (q.op === '-' && q.a > 10 && q.a - q.b < 10);
+    const tabsEl = document.getElementById('hint-tabs');
+    tabsEl.style.display = canCherryHint ? 'flex' : 'none';
+    session.hintTab = canCherryHint ? 'cherry' : 'count';
+
+    const shouldShowHint = st.hintMode === 'always';
+    hintPanel.classList.toggle('open', shouldShowHint);
+    hintToggle.textContent = shouldShowHint ? '💡 ヒントを かくす' : getHintToggleClosedLabel(q);
+    renderNormalHintContent(q);
+
+    if (st.inputMode === 'choice') {
+      choicesEl.style.display = 'grid';
+      keypadEl.classList.remove('active');
+      const minChoice = q.op === '+' ? 1 : 0;
+      renderChoices(q.ans, 'normal', minChoice, 20, 4, (val, btn) => checkNormalAnswer(val, btn));
+    } else {
+      choicesEl.style.display = 'none';
+      keypadEl.classList.add('active');
+      renderKeypad();
+    }
+  }
+
+  renderProgressDots();
+}
+
+function renderPiyoVisual(q) {
+  session.hintCount = 0;
+  const groupsEl = document.getElementById('piyo-groups');
+  const statusEl = document.getElementById('piyo-count-status');
+  groupsEl.innerHTML = '';
+  const [icon1, icon2] = session.fruitPair;
+
+  const makePiyoItem = (emoji, isSubtracted) => {
+    const div = document.createElement('div');
+    div.className = 'piyo-item' + (isSubtracted ? ' subtracted' : '');
+    div.textContent = emoji;
+    if (!isSubtracted) {
+      div.onclick = () => {
+        if (div.classList.contains('counted')) return;
+        ensureAudio();
+        session.hintCount += 1;
+        playPopSound(session.hintCount - 1);
+        speakText(String(session.hintCount), 1.05, 1.2);
+        div.classList.add('counted');
+        const tag = document.createElement('span');
+        tag.className = 'count-num-tag';
+        tag.textContent = session.hintCount;
+        div.appendChild(tag);
+        statusEl.textContent = `いま ${session.hintCount}こ かぞえたよ！`;
+      };
+    }
+    return div;
+  };
+
+  if (q.op === '+') {
+    statusEl.textContent = 'えを タップして 1、2、3… と かぞえてみよう！';
+    const g1 = document.createElement('div');
+    g1.className = 'hint-group';
+    for (let i = 0; i < q.a; i++) g1.appendChild(makePiyoItem(icon1, false));
+    const plus = document.createElement('div');
+    plus.className = 'hint-plus-mark';
+    plus.textContent = '+';
+    const g2 = document.createElement('div');
+    g2.className = 'hint-group';
+    for (let i = 0; i < q.b; i++) g2.appendChild(makePiyoItem(icon2, false));
+    groupsEl.appendChild(g1);
+    groupsEl.appendChild(plus);
+    groupsEl.appendChild(g2);
+  } else {
+    statusEl.textContent = `のこった えを タップして かぞえてみよう！`;
+    const g = document.createElement('div');
+    g.className = 'hint-group';
+    g.style.maxWidth = '560px';
+    const remain = q.a - q.b;
+    for (let i = 0; i < q.a; i++) g.appendChild(makePiyoItem(icon1, i >= remain));
+    groupsEl.appendChild(g);
+  }
+}
+
+function resetPiyoCount() {
+  ensureAudio();
+  playPopSound(0);
+  renderPiyoVisual(session.questions[session.index]);
+}
+
+function onQuestionSolved(isCherry) {
+  const st = getState();
+  st.totalSolved += 1;
+
+  if (!session.wrongOnCurrent) {
+    st.firstTryCorrect += 1;
+    session.results.push('gold');
+    session.combo += 1;
+    if (session.combo > session.maxSessionCombo) session.maxSessionCombo = session.combo;
+    if (session.combo > st.bestCombo) st.bestCombo = session.combo;
+
+    playComboCorrectSound(session.combo);
+    triggerComboParticles(session.combo);
+    applyComboStageAtmosphere(session.combo);
+    showComboCutin(session.combo);
+
+    const copy = getComboCopy(session.combo);
+    setCoach(copy.coach, session.combo >= 4 ? 'fever' : 'good', session.combo >= 3);
+    speakText(copy.speak);
+  } else {
+    session.results.push('smile');
+    session.combo = 0;
+    playComboCorrectSound(0);
+    triggerComboParticles(1);
+    applyComboStageAtmosphere(0);
+    const retryMsg = isCherry ? 'さくらんぼ で できたね！あきらめずに すごいぞ！🍒✨' : 'できたね！あきらめずに がんばったね！✨';
+    setCoach(retryMsg, 'good', false);
+    speakText('できたね！よくがんばったね！');
+  }
+
+  saveState();
+  renderProgressDots();
+
+  const delay = session.combo >= 4 ? 1380 : 1220;
+  activeTimers.nextQuestion = setTimeout(() => {
+    activeTimers.nextQuestion = null;
+    session.index += 1;
+    if (session.index < session.questions.length) {
+      loadCurrentQuestion();
+    } else {
+      showClearScreen();
+    }
+  }, delay);
+}
+
+// ==================== CHERRY DOJO ENGINE ====================
+function buildTenFrameHTML(cells, caption, isFull = false) {
+  let html = `<div class="tenframe-block">`;
+  html += `<div class="tenframe-caption${isFull ? ' full' : ''}">${caption}</div>`;
+  html += `<div class="tenframe-grid${isFull ? ' ten-complete' : ''}">`;
+  for (let i = 0; i < 10; i++) {
+    const c = cells[i] || { cls: '', txt: '' };
+    html += `<div class="tf-cell ${c.cls}">${c.txt}</div>`;
+  }
+  html += `</div></div>`;
+  return html;
+}
+
+function cherryStemSVG() {
+  return `
+    <svg class="cherry-svg" viewBox="0 0 126 36">
+      <path d="M63,2 Q46,16 32,33" fill="none" stroke="#4BAE61" stroke-width="4" stroke-linecap="round"/>
+      <path d="M63,2 Q80,16 94,33" fill="none" stroke="#4BAE61" stroke-width="4" stroke-linecap="round"/>
+      <ellipse cx="75" cy="9" rx="10" ry="5" transform="rotate(-18 75 9)" fill="#58C973"/>
+    </svg>`;
+}
+
+function renderCherryStep() {
+  const q = session.questions[session.index];
+  const step = session.cherryStep;
+  const [iconA, iconB] = session.fruitPair;
+  const pillsEl = document.getElementById('cherry-step-pills');
+  const eqRowEl = document.getElementById('cherry-eq-row');
+  const helperEl = document.getElementById('cherry-helper-bar');
+  const tfEl = document.getElementById('cherry-tenframe-area');
+
+  tfEl.style.display = getState().cherryTenFrame ? 'flex' : 'none';
+
+  if (q.mode === 'cherry_make10') {
+    const need = 10 - q.a;
+    pillsEl.innerHTML = `<span class="step-pill current">🍒 10の なかよしを みつけよう！</span>`;
+    eqRowEl.innerHTML = `
+      <div class="cherry-col"><div class="cherry-num">${q.a}</div></div>
+      <div class="cherry-op eq-op">+</div>
+      <div class="cherry-col"><div class="eq-blank ${step === 1 ? 'correct' : 'active-step'}">${step === 1 ? need : '？'}</div></div>
+      <div class="cherry-op">=</div>
+      <div class="cherry-col"><div class="cherry-num glow-ten">10</div></div>
+    `;
+    if (step === 0) {
+      const prompt = `${q.a} は あと いくつで 10 に なるかな？`;
+      session.currentSpokenPrompt = prompt;
+      setCoach(prompt, 'cherry');
+      speakText(prompt);
+      helperEl.innerHTML = `あいている マスを かぞえてみよう！`;
+    } else {
+      helperEl.innerHTML = `<span class="hl-badge">${q.a} と ${need} で 10！</span>`;
+    }
+    const cells = [];
+    for (let i = 0; i < 10; i++) {
+      if (i < q.a) cells.push({ cls: 'filled-a', txt: iconA });
+      else if (step === 1) cells.push({ cls: 'filled-b', txt: iconB });
+      else cells.push({ cls: 'need-slot', txt: '？' });
+    }
+    tfEl.innerHTML = buildTenFrameHTML(cells, step === 1 ? '✨ 10 になったよ！ ✨' : `いま ${q.a}こ（あと いくつ？）`, step === 1);
+    if (step === 0) {
+      renderChoices(need, 'cherry', 1, 9, 4, (val, btn) => handleCherryChoice(val, need, btn, true));
+    }
+    return;
+  }
+
+  if (q.mode === 'cherry_add') {
+    const p1 = 10 - q.a;
+    const p2 = q.b - p1;
+    const ans = q.a + q.b;
+
+    pillsEl.innerHTML = `
+      <span class="step-pill ${step === 0 ? 'current' : 'done'}">① 10を つくる</span>
+      <span class="step-pill ${step === 1 ? 'current' : step > 1 ? 'done' : ''}">② のこりは？</span>
+      <span class="step-pill ${step >= 2 ? 'current' : ''}">③ こたえ！</span>
+    `;
+    const b1Text = step >= 1 ? p1 : '？';
+    const b2Text = step >= 2 ? p2 : '？';
+    const ansText = step >= 3 ? ans : '？';
+    const b1Cls = step === 0 ? 'active' : (step === 2 ? 'filled ten-highlight' : 'filled');
+    const b2Cls = step === 1 ? 'active' : (step >= 2 ? 'filled' : '');
+
+    eqRowEl.innerHTML = `
+      <div class="cherry-col"><div class="cherry-num ${step === 0 || step >= 2 ? 'glow-ten' : ''}">${q.a}</div></div>
+      <div class="cherry-op eq-op">+</div>
+      <div class="cherry-col">
+        <div class="cherry-num">${q.b}</div>
+        <div class="cherry-branches">
+          ${cherryStemSVG()}
+          <div class="cherry-fruits-row">
+            <div class="cherry-berry ${b1Cls}">${b1Text}</div>
+            <div class="cherry-berry ${b2Cls}">${b2Text}</div>
+          </div>
+        </div>
+      </div>
+      <div class="cherry-op">=</div>
+      <div class="cherry-col"><div class="eq-blank ${step === 2 ? 'active-step' : step >= 3 ? 'correct' : ''}">${ansText}</div></div>
+    `;
+
+    const frame1 = [], frame2 = [];
+    if (step === 0) {
+      for (let i = 0; i < 10; i++) frame1.push(i < q.a ? { cls: 'filled-a', txt: iconA } : { cls: 'need-slot', txt: '？' });
+      for (let i = 0; i < q.b; i++) frame2.push({ cls: 'filled-b', txt: iconB });
+      tfEl.innerHTML = buildTenFrameHTML(frame1, `${q.a}こ（あと いくつ？）`, false) + buildTenFrameHTML(frame2, `たす かず：${q.b}こ`, false);
+      const prompt = `① ${q.a} は あと いくつで 10 に なるかな？`;
+      session.currentSpokenPrompt = `${q.a} は あと いくつで 10 に なるかな？`;
+      setCoach(prompt, 'cherry');
+      speakText(session.currentSpokenPrompt);
+      helperEl.innerHTML = `<span class="hl-badge">${q.a}</span> と <span class="hl-badge pink">？</span> で 10！`;
+      renderChoices(p1, 'cherry', 1, Math.min(9, q.b + 2), 4, (val, btn) => handleCherryChoice(val, p1, btn, false));
+    } else if (step === 1) {
+      for (let i = 0; i < 10; i++) frame1.push(i < q.a ? { cls: 'filled-a', txt: iconA } : { cls: 'filled-b', txt: iconB });
+      for (let i = 0; i < q.b; i++) frame2.push(i < p1 ? { cls: 'crossed', txt: iconB } : { cls: 'highlight-remain', txt: iconB });
+      tfEl.innerHTML = buildTenFrameHTML(frame1, `✨ ${q.a}+${p1}=10 ✨`, true) + buildTenFrameHTML(frame2, `${q.b}から${p1}つかったよ`, false);
+      const prompt = `② ${q.b} を ${p1} と いくつに わけるかな？`;
+      session.currentSpokenPrompt = `${q.b} を ${p1} と いくつに わけるかな？`;
+      setCoach(prompt, 'cherry');
+      speakText(session.currentSpokenPrompt);
+      helperEl.innerHTML = `<span class="hl-badge">${q.b}</span> ＝ <span class="hl-badge pink">${p1}</span> と <span class="hl-badge green">？</span>`;
+      renderChoices(p2, 'cherry', 1, 9, 4, (val, btn) => handleCherryChoice(val, p2, btn, false));
+    } else {
+      for (let i = 0; i < 10; i++) frame1.push(i < q.a ? { cls: 'filled-a', txt: iconA } : { cls: 'filled-b', txt: iconB });
+      for (let i = 0; i < p2; i++) frame2.push({ cls: 'highlight-remain', txt: iconB });
+      tfEl.innerHTML = buildTenFrameHTML(frame1, `✨ 10 の まとまり ✨`, true) + buildTenFrameHTML(frame2, `のこりの ${p2}こ`, false);
+      if (step === 2) {
+        const prompt = `③ 10 と ${p2} で こたえは いくつかな？`;
+        session.currentSpokenPrompt = `10 と ${p2} で こたえは いくつかな？`;
+        setCoach(prompt, 'cherry');
+        speakText(session.currentSpokenPrompt);
+        helperEl.innerHTML = `<span class="hl-badge">10</span> ＋ <span class="hl-badge pink">${p2}</span> ＝ <span class="hl-badge green">？</span>`;
+        renderChoices(ans, 'cherry', 11, 18, 4, (val, btn) => handleCherryChoice(val, ans, btn, true));
+      } else {
+        helperEl.innerHTML = `<span class="hl-badge">10</span> ＋ <span class="hl-badge pink">${p2}</span> ＝ <span class="hl-badge green">${ans}</span>！`;
+      }
+    }
+    return;
+  }
+
+  if (q.mode === 'cherry_sub') {
+    const ones = q.a - 10;
+    const rem10 = 10 - q.b;
+    const ans = rem10 + ones;
+
+    pillsEl.innerHTML = `
+      <span class="step-pill ${step === 0 ? 'current' : 'done'}">① 10と わける</span>
+      <span class="step-pill ${step === 1 ? 'current' : step > 1 ? 'done' : ''}">② 10から ひく</span>
+      <span class="step-pill ${step >= 2 ? 'current' : ''}">③ のこりと たす！</span>
+    `;
+    const onesText = step >= 1 ? ones : '？';
+    const ansText = step >= 3 ? ans : '？';
+    const rightBerryCls = step === 0 ? 'active' : (step >= 2 ? 'filled' : 'filled used-dim');
+
+    eqRowEl.innerHTML = `
+      <div class="cherry-col">
+        <div class="cherry-num">${q.a}</div>
+        <div class="cherry-branches">
+          ${cherryStemSVG()}
+          <div class="cherry-fruits-row">
+            <div class="cherry-berry filled ten-highlight">10</div>
+            <div class="cherry-berry ${rightBerryCls}">${onesText}</div>
+          </div>
+        </div>
+      </div>
+      <div class="cherry-op eq-op minus">-</div>
+      <div class="cherry-col"><div class="cherry-num ${step === 1 ? 'glow-sub' : ''}">${q.b}</div></div>
+      <div class="cherry-op">=</div>
+      <div class="cherry-col"><div class="eq-blank ${step === 2 ? 'active-step' : step >= 3 ? 'correct' : ''}">${ansText}</div></div>
+    `;
+
+    const frame1 = [], frame2 = [];
+    if (step === 0) {
+      for (let i = 0; i < 10; i++) frame1.push({ cls: 'filled-a', txt: iconA });
+      for (let i = 0; i < ones; i++) frame2.push({ cls: 'filled-b', txt: iconA });
+      tfEl.innerHTML = buildTenFrameHTML(frame1, `10 の まとまり`, true) + buildTenFrameHTML(frame2, `こっちは いくつ？`, false);
+      const prompt = `① ${q.a} を「10」と いくつに わけるかな？`;
+      session.currentSpokenPrompt = `${q.a} を 10 と いくつに わけるかな？`;
+      setCoach(prompt, 'cherry');
+      speakText(session.currentSpokenPrompt);
+      helperEl.innerHTML = `<span class="hl-badge">${q.a}</span> ＝ <span class="hl-badge">10</span> と <span class="hl-badge pink">？</span>`;
+      renderChoices(ones, 'cherry', 1, 9, 4, (val, btn) => handleCherryChoice(val, ones, btn, false));
+    } else if (step === 1) {
+      for (let i = 0; i < 10; i++) frame1.push(i < rem10 ? { cls: 'highlight-remain', txt: iconA } : { cls: 'crossed', txt: iconA });
+      for (let i = 0; i < ones; i++) frame2.push({ cls: 'filled-b', txt: iconA });
+      tfEl.innerHTML = buildTenFrameHTML(frame1, `10から${q.b}とったよ`, false) + buildTenFrameHTML(frame2, `わけておいた${ones}こ`, false);
+      const prompt = `② 10 から ${q.b} を ひくと いくつかな？`;
+      session.currentSpokenPrompt = `10 から ${q.b} を ひくと いくつかな？`;
+      setCoach(prompt, 'cherry');
+      speakText(session.currentSpokenPrompt);
+      helperEl.innerHTML = `<span class="hl-badge">10</span> − <span class="hl-badge blue">${q.b}</span> ＝ <span class="hl-badge green">？</span>`;
+      renderChoices(rem10, 'cherry', 1, 9, 4, (val, btn) => handleCherryChoice(val, rem10, btn, false));
+    } else {
+      for (let i = 0; i < 10; i++) frame1.push(i < rem10 ? { cls: 'highlight-remain', txt: iconA } : { cls: 'crossed', txt: iconA });
+      for (let i = 0; i < ones; i++) frame2.push({ cls: 'highlight-remain', txt: iconA });
+      tfEl.innerHTML = buildTenFrameHTML(frame1, `のこりの ${rem10}こ`, false) + buildTenFrameHTML(frame2, `とっておいた ${ones}こ`, false);
+      if (step === 2) {
+        const prompt = `③ のこりの ${rem10} と ${ones} を あわせて いくつ？`;
+        session.currentSpokenPrompt = `のこりの ${rem10} と ${ones} を あわせて いくつ？`;
+        setCoach(prompt, 'cherry');
+        speakText(session.currentSpokenPrompt);
+        helperEl.innerHTML = `<span class="hl-badge green">${rem10}</span> ＋ <span class="hl-badge pink">${ones}</span> ＝ <span class="hl-badge">？</span>`;
+        renderChoices(ans, 'cherry', 2, 10, 4, (val, btn) => handleCherryChoice(val, ans, btn, true));
+      } else {
+        helperEl.innerHTML = `<span class="hl-badge green">${rem10}</span> ＋ <span class="hl-badge pink">${ones}</span> ＝ <span class="hl-badge">${ans}</span>！`;
+      }
+    }
+  }
+}
+
+function handleCherryChoice(val, expected, btnEl, isFinalStep) {
+  if (session.locked) return;
+  ensureAudio();
+
+  if (val === expected) {
+    session.locked = true;
+    if (btnEl) btnEl.classList.add('right-picked');
+
+    if (isFinalStep) {
+      session.cherryStep += 1;
+      renderCherryStep();
+      onQuestionSolved(true);
+    } else {
+      playStepSound();
+      setCoach('ばっちり！つぎの ステップへ！✨', 'good');
+      activeTimers.cherryStep = setTimeout(() => {
+        activeTimers.cherryStep = null;
+        session.cherryStep += 1;
+        session.locked = false;
+        renderCherryStep();
+      }, 620);
+    }
+  } else {
+    session.wrongOnCurrent = true;
+    session.combo = 0;
+    playSoftWrongSound();
+    applyComboStageAtmosphere(0);
+    if (btnEl) btnEl.classList.add('wrong-tried');
+    const msg = ENCOURAGE_MSGS[Math.floor(Math.random() * ENCOURAGE_MSGS.length)];
+    setCoach(msg, 'try');
+    speakText('おしい！もういっかい やってみよう！');
+    document.getElementById('cherry-tenframe-area').style.display = 'flex';
+    renderProgressDots();
+  }
+}
+
+// ==================== NORMAL & PIYO INPUT & CHECK ====================
+function renderChoices(ans, styleType, minVal, maxVal, count, onPick) {
+  const grid = document.getElementById('choices-grid');
+  grid.innerHTML = '';
+  generateChoices(ans, minVal, maxVal, count).forEach(val => {
+    const btn = document.createElement('button');
+    const extraCls = styleType === 'cherry' ? ' cherry-choice' : (styleType === 'piyo' ? ' piyo-choice' : '');
+    btn.className = 'choice-btn' + extraCls;
+    btn.textContent = val;
+    btn.onclick = () => onPick(val, btn);
+    grid.appendChild(btn);
+  });
+}
+
+function renderKeypad() {
+  const grid = document.getElementById('keypad-grid');
+  if (grid.children.length > 0) return;
+  [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].forEach(n => {
+    const btn = document.createElement('button');
+    btn.className = 'key-btn';
+    btn.textContent = n;
+    btn.onclick = () => pressKey(n);
+    grid.appendChild(btn);
+  });
+}
+
+function pressKey(n) {
+  if (session.locked) return;
+  ensureAudio();
+  playPopSound(n % 8);
+  if (session.keypadValue.length >= 2) return;
+  session.keypadValue = session.keypadValue === '0' ? String(n) : session.keypadValue + String(n);
+  const blank = document.getElementById('eq-blank');
+  blank.textContent = session.keypadValue;
+  blank.className = 'eq-blank filled';
+}
+
+function clearKeypad() {
+  if (session.locked) return;
+  ensureAudio();
+  playPopSound(0);
+  session.keypadValue = '';
+  const blank = document.getElementById('eq-blank');
+  blank.textContent = '？';
+  blank.className = 'eq-blank';
+}
+
+function submitKeypad() {
+  if (session.locked) return;
+  if (session.keypadValue === '') {
+    setCoach('すうじを おしてから けってい してね！', 'try');
+    playSoftWrongSound();
+    return;
+  }
+  checkNormalAnswer(parseInt(session.keypadValue, 10), null);
+}
+
+// Physical keyboard support for keypad mode
+window.addEventListener('keydown', (e) => {
+  const playActive = document.getElementById('screen-play').classList.contains('active');
+  const keypadActive = document.getElementById('keypad-wrap').classList.contains('active');
+  if (!playActive || !keypadActive || session.locked) return;
+  if (e.key >= '0' && e.key <= '9') {
+    pressKey(parseInt(e.key, 10));
+  } else if (e.key === 'Backspace' || e.key === 'Delete') {
+    clearKeypad();
+  } else if (e.key === 'Enter') {
+    submitKeypad();
+  }
+});
+
+function checkNormalAnswer(val, btnEl) {
+  if (session.locked) return;
+  ensureAudio();
+  const q = session.questions[session.index];
+
+  if (val === q.ans) {
+    session.locked = true;
+    const blank = document.getElementById('eq-blank');
+    blank.textContent = q.ans;
+    blank.className = 'eq-blank correct';
+    if (btnEl) btnEl.classList.add('right-picked');
+    onQuestionSolved(false);
+  } else {
+    session.wrongOnCurrent = true;
+    session.combo = 0;
+    playSoftWrongSound();
+    applyComboStageAtmosphere(0);
+
+    if (btnEl) {
+      btnEl.classList.add('wrong-tried');
+    } else {
+      session.keypadValue = '';
+      const blank = document.getElementById('eq-blank');
+      blank.textContent = '？';
+      blank.className = 'eq-blank';
+    }
+
+    const msg = ENCOURAGE_MSGS[Math.floor(Math.random() * ENCOURAGE_MSGS.length)];
+    setCoach(msg, 'try');
+    speakText('おしい！もういっかい やってみよう！');
+    renderProgressDots();
+
+    if (!isPiyoLevel(session.levelId) && getState().hintMode === 'auto') {
+      const hintPanel = document.getElementById('hint-panel');
+      if (!hintPanel.classList.contains('open')) {
+        hintPanel.classList.add('open');
+        document.getElementById('btn-hint-toggle').textContent = '💡 ヒントを かくす';
+      }
+    }
+  }
+}
+
+// ==================== NORMAL HINTS ====================
+function toggleHint() {
+  ensureAudio();
+  playPopSound(3);
+  const q = session.questions[session.index];
+  const panel = document.getElementById('hint-panel');
+  const willOpen = !panel.classList.contains('open');
+  panel.classList.toggle('open', willOpen);
+  document.getElementById('btn-hint-toggle').textContent = willOpen ? '💡 ヒントを かくす' : getHintToggleClosedLabel(q);
+}
+
+function switchHintTab(tab) {
+  ensureAudio();
+  playPopSound(2);
+  session.hintTab = tab;
+  applyHintTabUI();
+}
+
+function applyHintTabUI() {
+  const isCherry = session.hintTab === 'cherry';
+  document.getElementById('tab-hint-cherry').classList.toggle('active', isCherry);
+  document.getElementById('tab-hint-count').classList.toggle('active', !isCherry);
+  document.getElementById('hint-body-cherry').style.display = isCherry ? 'flex' : 'none';
+  document.getElementById('hint-body-count').style.display = isCherry ? 'none' : 'flex';
+}
+
+function renderNormalHintContent(q) {
+  renderHintBlocks(q);
+  const canCherry = (q.op === '+' && q.a + q.b > 10) || (q.op === '-' && q.a > 10 && q.a - q.b < 10);
+  if (canCherry) renderNormalCherryHint(q);
+  else session.hintTab = 'count';
+  applyHintTabUI();
+}
+
+function renderNormalCherryHint(q) {
+  const textEl = document.getElementById('hint-cherry-text');
+  const visEl = document.getElementById('hint-cherry-visual');
+  const [iconA, iconB] = session.fruitPair;
+
+  if (q.op === '+') {
+    const p1 = 10 - q.a;
+    const p2 = q.b - p1;
+    textEl.innerHTML = `🍒 <b>${q.b}</b> を <b>${p1}</b> と <b>${p2}</b> に わけると… <b>${q.a} + ${p1} = 10</b>、あと <b>${p2}</b> で いくつ？`;
+    const f1 = [], f2 = [];
+    for (let i = 0; i < 10; i++) f1.push(i < q.a ? { cls: 'filled-a', txt: iconA } : { cls: 'filled-b', txt: iconB });
+    for (let i = 0; i < p2; i++) f2.push({ cls: 'highlight-remain', txt: iconB });
+    visEl.innerHTML = buildTenFrameHTML(f1, `✨ 10 (${q.a}と${p1}) ✨`, true) + buildTenFrameHTML(f2, `のこりの ${p2}こ`, false);
+  } else {
+    const ones = q.a - 10;
+    const rem10 = 10 - q.b;
+    textEl.innerHTML = `🍒 <b>${q.a}</b> を <b>10</b> と <b>${ones}</b> に わけて、<b>10 − ${q.b} = ${rem10}</b>！ のこりの <b>${rem10}</b> と <b>${ones}</b> を あわせよう！`;
+    const f1 = [], f2 = [];
+    for (let i = 0; i < 10; i++) f1.push(i < rem10 ? { cls: 'highlight-remain', txt: iconA } : { cls: 'crossed', txt: iconA });
+    for (let i = 0; i < ones; i++) f2.push({ cls: 'highlight-remain', txt: iconA });
+    visEl.innerHTML = buildTenFrameHTML(f1, `10 − ${q.b} ＝ ${rem10}こ`, false) + buildTenFrameHTML(f2, `とっておいた ${ones}こ`, false);
+  }
+}
+
+function renderHintBlocks(q) {
+  session.hintCount = 0;
+  const groupsEl = document.getElementById('hint-groups');
+  const instEl = document.getElementById('hint-instruction');
+  groupsEl.innerHTML = '';
+  const [icon1, icon2] = session.fruitPair;
+
+  if (q.op === '+') {
+    instEl.textContent = `あわせて いくつかな？ タップして 1、2、3… と かぞえてみよう！`;
+    const g1 = document.createElement('div');
+    g1.className = 'hint-group';
+    for (let i = 0; i < q.a; i++) g1.appendChild(createCountItem(icon1, false));
+    const plus = document.createElement('div');
+    plus.className = 'hint-plus-mark';
+    plus.textContent = '+';
+    const g2 = document.createElement('div');
+    g2.className = 'hint-group';
+    for (let i = 0; i < q.b; i++) g2.appendChild(createCountItem(icon2, false));
+    groupsEl.appendChild(g1);
+    groupsEl.appendChild(plus);
+    groupsEl.appendChild(g2);
+  } else {
+    instEl.textContent = `${q.a}こ から ${q.b}こ とると のこりは いくつ？ のこりを タップしてね！`;
+    const g = document.createElement('div');
+    g.className = 'hint-group';
+    g.style.maxWidth = '560px';
+    const remain = q.a - q.b;
+    for (let i = 0; i < q.a; i++) g.appendChild(createCountItem(icon1, i >= remain));
+    groupsEl.appendChild(g);
+  }
+}
+
+function createCountItem(emoji, isSubtracted) {
+  const div = document.createElement('div');
+  div.className = 'count-item' + (isSubtracted ? ' subtracted' : '');
+  div.textContent = emoji;
+  if (!isSubtracted) {
+    div.onclick = () => {
+      if (div.classList.contains('counted')) return;
+      ensureAudio();
+      session.hintCount += 1;
+      playPopSound(session.hintCount - 1);
+      speakText(String(session.hintCount), 1.05, 1.2);
+      div.classList.add('counted');
+      const tag = document.createElement('span');
+      tag.className = 'count-num-tag';
+      tag.textContent = session.hintCount;
+      div.appendChild(tag);
+      document.getElementById('hint-instruction').textContent = `いま ${session.hintCount}こ かぞえたよ！`;
+    };
+  }
+  return div;
+}
+
+function resetHintCount() {
+  ensureAudio();
+  playPopSound(0);
+  renderHintBlocks(session.questions[session.index]);
+}
+
+// ==================== CLEAR & LEVEL-SPECIFIC STICKER REWARD ====================
+function showClearScreen() {
+  clearAllGameplayTimers();
+  const st = getState();
+  st.levelClears[session.levelId] = (st.levelClears[session.levelId] || 0) + 1;
+  saveState();
+
+  const series = getSeriesForLevel(session.levelId);
+  const isPerfect = session.results.length > 0 && session.results.every(r => r === 'gold');
+
+  session.boxesTotal = isPerfect ? 2 : 1;
+  session.boxesOpened = 0;
+  session.revealedNames = [];
+
+  showScreen('screen-clear');
+  playFanfare();
+  triggerComboParticles(isPerfect ? 5 : 3);
+  speakText(isPerfect ? 'やったね！ぜんもん 1ぱつ せいかい！たからばこが 2こ あるよ！' : 'やったね！クリア！たからばこを タップしてね！');
+
+  document.getElementById('clear-theme-banner').textContent = `${series.themeIcon} ${series.themeName} ゲット チャンス！`;
+  document.getElementById('perfect-banner').classList.toggle('show', isPerfect);
+  document.getElementById('clear-stars-row').textContent = session.results.map(r => (r === 'gold' ? '🌟' : '✨')).join('');
+  document.getElementById('clear-combo-stat').textContent =
+    session.maxSessionCombo >= 2 ? `🔥 こんかいの さいこう：${session.maxSessionCombo}れんぞく 1ぱつ せいかい！` : '';
+  document.getElementById('clear-subtitle').textContent = isPerfect
+    ? 'たからばこが 2こ あるよ！どっちも タップして あけよう！'
+    : 'たからばこを タップして このレベルの シールを ゲットしよう！';
+
+  document.getElementById('sticker-reveal-name').textContent = '';
+
+  const row = document.getElementById('gacha-row');
+  row.innerHTML = '';
+  for (let i = 0; i < session.boxesTotal; i++) {
+    const isBonus = i === 1;
+    const box = document.createElement('div');
+    box.className = 'gacha-box' + (isBonus ? ' bonus-box' : '');
+    box.innerHTML = `
+      <div class="gacha-emoji">${isBonus ? '🎀' : '🎁'}</div>
+      <div class="gacha-name"></div>
+      <div class="gacha-label">${isBonus ? 'ボーナス たからばこ！' : 'タップして あける！'}</div>
+    `;
+    box.onclick = () => openRewardBox(box, series);
+    row.appendChild(box);
+  }
+
+  const actions = document.getElementById('clear-actions');
+  actions.style.opacity = '0';
+  actions.style.pointerEvents = 'none';
+}
+
+function openRewardBox(boxEl, series) {
+  if (boxEl.classList.contains('opened')) return;
+  boxEl.classList.add('opened');
+  session.boxesOpened += 1;
+
+  ensureAudio();
+  playTreasureOpenSound();
+  triggerComboParticles(session.boxesTotal === 2 ? 5 : 4);
+
+  const st = getState();
+  const pool = series.stickers;
+  const unowned = pool.filter(s => !st.stickers[s.id]);
+  const chosen = (unowned.length > 0 && Math.random() < 0.85)
+    ? unowned[Math.floor(Math.random() * unowned.length)]
+    : pool[Math.floor(Math.random() * pool.length)];
+
+  const isNew = !st.stickers[chosen.id];
+  st.stickers[chosen.id] = (st.stickers[chosen.id] || 0) + 1;
+  saveState();
+
+  boxEl.querySelector('.gacha-emoji').textContent = chosen.icon;
+  boxEl.querySelector('.gacha-name').textContent = chosen.name;
+  boxEl.querySelector('.gacha-label').textContent = isNew ? '✨ NEW シール！ ✨' : `きらきら ×${st.stickers[chosen.id]}`;
+
+  session.revealedNames.push(`「${chosen.name}」`);
+  const ownedInSeries = countOwnedInSeries(series);
+  const compNote = ownedInSeries >= pool.length ? ' 👑このレベル ぜんぶ あつめたよ！' : `（${ownedInSeries}/${pool.length}）`;
+  document.getElementById('sticker-reveal-name').textContent = `${session.revealedNames.join(' と ')} を ゲット！${compNote}`;
+  speakText(`${chosen.name} の シールを ゲット！`);
+
+  if (session.boxesOpened < session.boxesTotal) {
+    document.getElementById('clear-subtitle').textContent = 'あと 1こ！もう ひとつの たからばこも タップしよう！🎀';
+  } else {
+    document.getElementById('clear-subtitle').textContent = 'ぜんぶ あけたね！おめでとう！🎉';
+    const actions = document.getElementById('clear-actions');
+    actions.style.opacity = '1';
+    actions.style.pointerEvents = 'auto';
+  }
+}
+
+// ==================== STICKER BOOK (LEVEL-BY-LEVEL) ====================
+function openStickerBook(filterId = 'all') {
+  clearAllGameplayTimers();
+  stopSpeech();
+  ensureAudio();
+  playPopSound(3);
+  session.stickerFilter = filterId;
+  renderStickerBook();
+  showScreen('screen-stickers');
+}
+
+function renderStickerBook() {
+  const st = getState();
+  document.getElementById('book-profile-label').textContent = getProfileLabel();
+  document.getElementById('book-count').textContent = countOwnedAllStickers();
+  document.getElementById('book-total').textContent = TOTAL_STICKERS_COUNT;
+
+  const filterRow = document.getElementById('sticker-filter-row');
+  filterRow.innerHTML = '';
+
+  const allBtn = document.createElement('button');
+  allBtn.className = 'filter-chip' + (session.stickerFilter === 'all' ? ' active' : '');
+  allBtn.textContent = '🌈 ぜんぶ';
+  allBtn.onclick = () => { session.stickerFilter = 'all'; playPopSound(1); renderStickerBook(); };
+  filterRow.appendChild(allBtn);
+
+  LEVEL_SERIES.forEach(series => {
+    const btn = document.createElement('button');
+    btn.className = 'filter-chip' + (session.stickerFilter === series.levelId ? ' active' : '');
+    btn.textContent = `${series.themeIcon} ${series.shortLabel}`;
+    btn.onclick = () => { session.stickerFilter = series.levelId; playPopSound(2); renderStickerBook(); };
+    filterRow.appendChild(btn);
+  });
+
+  const wrap = document.getElementById('sticker-sections-wrap');
+  wrap.innerHTML = '';
+
+  const list = session.stickerFilter === 'all'
+    ? LEVEL_SERIES
+    : LEVEL_SERIES.filter(s => s.levelId === session.stickerFilter);
+
+  list.forEach(series => {
+    const owned = countOwnedInSeries(series);
+    const total = series.stickers.length;
+    const isDone = owned >= total;
+
+    const sec = document.createElement('div');
+    sec.className = 'sticker-series-section';
+    sec.style.background = series.color;
+
+    const head = document.createElement('div');
+    head.className = 'series-header';
+    head.innerHTML = `
+      <div class="series-title">${series.title}</div>
+      <div class="series-progress${isDone ? ' done' : ''}">${isDone ? '👑 ぜんぶ あつめた！' : `${owned} / ${total}`}</div>
+    `;
+    sec.appendChild(head);
+
+    const grid = document.createElement('div');
+    grid.className = 'sticker-grid';
+
+    series.stickers.forEach((s, idx) => {
+      const count = st.stickers[s.id] || 0;
+      const slot = document.createElement('div');
+      slot.className = 'sticker-slot' + (count > 0 ? ' owned' : '') + (count > 0 && series.isRare ? ' rare-holo' : '');
+
+      const icon = document.createElement('div');
+      icon.className = 's-icon';
+      icon.textContent = s.icon;
+
+      const name = document.createElement('div');
+      name.className = 's-name';
+      name.textContent = count > 0 ? s.name : '？？？';
+
+      slot.appendChild(icon);
+      slot.appendChild(name);
+
+      if (count > 1) {
+        const badge = document.createElement('span');
+        badge.className = 'sticker-count';
+        badge.textContent = `×${count}`;
+        slot.appendChild(badge);
+      }
+
+      if (count > 0) {
+        slot.onclick = () => {
+          ensureAudio();
+          playPopSound(idx % 8);
+          speakText(s.name);
+          slot.style.transform = 'scale(1.14) rotate(-5deg)';
+          setTimeout(() => { slot.style.transform = ''; }, 180);
+        };
+      }
+      grid.appendChild(slot);
+    });
+
+    sec.appendChild(grid);
+    wrap.appendChild(sec);
+  });
+}
+
+// ==================== SETTINGS MODAL ====================
+function openSettings() {
+  ensureAudio();
+  playPopSound(2);
+  hideResetConfirm();
+  renderSettingsUI();
+  document.getElementById('modal-settings').classList.add('open');
+}
+
+function closeSettings() {
+  hideResetConfirm();
+  document.getElementById('modal-settings').classList.remove('open');
+  updateHomeUI();
+}
+
+function closeSettingsIfBackdrop(e) {
+  if (e.target.id === 'modal-settings') closeSettings();
+}
+
+function showResetConfirm() {
+  ensureAudio();
+  playPopSound(1);
+  document.getElementById('reset-confirm-box').classList.add('open');
+}
+
+function hideResetConfirm() {
+  const box = document.getElementById('reset-confirm-box');
+  if (box) box.classList.remove('open');
+}
+
+function executeResetData() {
+  const st = getState();
+  st.stickers = {};
+  st.levelClears = {};
+  st.totalSolved = 0;
+  st.firstTryCorrect = 0;
+  st.bestCombo = 0;
+  saveState();
+  hideResetConfirm();
+  renderSettingsUI();
+  updateHomeUI();
+  playPopSound(0);
+}
+
+function renderSettingsUI() {
+  const st = getState();
+  const label = getProfileLabel();
+  document.getElementById('settings-profile-name').textContent = label;
+  document.getElementById('record-profile-name').textContent = label;
+
+  const picker = document.getElementById('partner-picker');
+  picker.innerHTML = '';
+  PARTNERS.forEach(p => {
+    const btn = document.createElement('button');
+    btn.className = 'partner-opt' + (st.partner === p.id ? ' active' : '');
+    btn.textContent = p.emoji;
+    btn.title = p.name;
+    btn.onclick = () => {
+      ensureAudio();
+      playPopSound(5);
+      st.partner = p.id;
+      saveState();
+      renderSettingsUI();
+      updateHomeUI();
+    };
+    picker.appendChild(btn);
+  });
+
+  document.getElementById('set-voice-on').classList.toggle('active', st.voice === true);
+  document.getElementById('set-voice-off').classList.toggle('active', st.voice === false);
+  document.getElementById('set-style-cool').classList.toggle('active', st.effectStyle === 'cool');
+  document.getElementById('set-style-cute').classList.toggle('active', st.effectStyle === 'cute');
+  document.getElementById('set-q-5').classList.toggle('active', st.questionCount === 5);
+  document.getElementById('set-q-10').classList.toggle('active', st.questionCount === 10);
+  document.getElementById('set-in-choice').classList.toggle('active', st.inputMode === 'choice');
+  document.getElementById('set-in-keypad').classList.toggle('active', st.inputMode === 'keypad');
+  document.getElementById('set-max-5').classList.toggle('active', st.maxDelta === 5);
+  document.getElementById('set-max-9').classList.toggle('active', st.maxDelta === 9);
+  document.getElementById('set-hint-auto').classList.toggle('active', st.hintMode === 'auto');
+  document.getElementById('set-hint-always').classList.toggle('active', st.hintMode === 'always');
+  document.getElementById('set-hint-manual').classList.toggle('active', st.hintMode === 'manual');
+  document.getElementById('set-tf-on').classList.toggle('active', st.cherryTenFrame === true);
+  document.getElementById('set-tf-off').classList.toggle('active', st.cherryTenFrame === false);
+
+  const rate = st.totalSolved > 0 ? Math.round((st.firstTryCorrect / st.totalSolved) * 100) : 0;
+  const totalStickers = Object.values(st.stickers).reduce((a, b) => a + b, 0);
+  document.getElementById('parent-record').innerHTML =
+    `・といた もんだい：<b>${st.totalSolved}もん</b><br>` +
+    `・1かいめ せいかいりつ：<b>${rate}%</b><br>` +
+    `・さいこう れんぞく せいかい：<b>${st.bestCombo}れんぞく</b><br>` +
+    `・あつめた シール：<b>${countOwnedAllStickers()} / ${TOTAL_STICKERS_COUNT}しゅるい（ごうけい ${totalStickers}まい）</b>`;
+}
+
+function updateSetting(key, val) {
+  ensureAudio();
+  playPopSound(3);
+  getState()[key] = val;
+  if (key === 'voice' && !val) stopSpeech();
+  saveState();
+  renderSettingsUI();
+  updateHomeUI();
+}
+
+// ==================== INIT ====================
+loadState();
+updateHomeUI();
+</script>
+</body>
+</html>
